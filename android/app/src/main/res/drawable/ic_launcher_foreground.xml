@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- InOutly mark: money in (down arrow) beside money out (up arrow), in champagne gold.
+     Drawn inside the 66dp adaptive-icon safe zone of the 108dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- In: arrow pointing down -->
+    <path
+        android:pathData="M43,33 L43,73 M34,64 L43,73 L52,64"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="34" android:startY="33"
+                android:endX="74" android:endY="75">
+                <item android:offset="0" android:color="#FFF3DCA0" />
+                <item android:offset="0.5" android:color="#FFE2C27D" />
+                <item android:offset="1" android:color="#FFB8893A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Out: arrow pointing up -->
+    <path
+        android:pathData="M65,75 L65,35 M56,44 L65,35 L74,44"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="34" android:startY="33"
+                android:endX="74" android:endY="75">
+                <item android:offset="0" android:color="#FFF3DCA0" />
+                <item android:offset="0.5" android:color="#FFE2C27D" />
+                <item android:offset="1" android:color="#FFB8893A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
