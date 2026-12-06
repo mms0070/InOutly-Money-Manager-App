@@ -187,9 +187,12 @@ src/
                        Import, Search, Settings, Trash, About
 android/               Capacitor Android project
   app/src/main/java/com/musab/inoutly/
-    MainActivity.java  Registers the DriveBackup plugin; edge-to-edge display
+    MainActivity.java  Registers the native plugins; edge-to-edge display
+    WindowBackgroundPlugin.java  Colours the strips behind the system bars to match the theme
     backup/            DriveBackupPlugin (JavaScript bridge), BackupScheduler and BackupWorker
                        (WorkManager), DriveRest (Drive v3 REST client)
+docs/                  GitHub Pages site: home page and privacy policy
+play-store/            Play Store icon, feature graphic, screenshots and the script that makes them
 capacitor.config.ts    App id, splash screen, system bars, optional live-reload server
 vite.config.ts         Vite, React and Tailwind; dev-only data loader
 ```
@@ -222,7 +225,8 @@ Device-only settings, such as the Drive connection and the last backup time, are
 - The internet is used only for Google sign-in and Drive backup and restore, and only after the user connects Drive.
 - Drive access is limited to the app's own hidden folder (`drive.appdata`). InOutly cannot see any other Drive files.
 - Android's automatic cloud backup is turned off (`allowBackup="false"`), so financial data never leaves the phone silently. Phone-to-phone transfer still works.
-- Android permissions: `INTERNET`, and `POST_NOTIFICATIONS` only to report a failed automatic backup.
+- Android permissions: `INTERNET` for Drive, `POST_NOTIFICATIONS` only to report a failed automatic backup, and `VIBRATE` for haptics. WorkManager adds `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` and `FOREGROUND_SERVICE` so scheduled backups survive a restart.
+- The public [privacy policy](https://mms0070.github.io/InOutly-Money-Manager-App/privacy-policy.html) is served by GitHub Pages from [`docs/`](docs/).
 
 ## Tests
 
@@ -236,17 +240,20 @@ Device-only settings, such as the Drive connection and the last backup time, are
 
 Before the Play Store release:
 
-- [ ] Google Cloud OAuth client, then test Drive backup, restore and the background job
+- [x] Google Cloud OAuth client; Drive backup and restore tested on a real phone
+- [ ] Test the automatic background backup on a real phone
 - [ ] Check sounds and haptics on a real phone
-- [ ] Release signing with Play App Signing
-- [ ] Privacy policy page
-- [ ] Store listing and a closed test with 12 testers for 14 days
+- [x] Release signing with an upload key (Play App Signing is set up on the first upload)
+- [x] Privacy policy page
+- [x] Store listing text and graphics ([PLAY_STORE.md](PLAY_STORE.md))
+- [ ] Closed test with 12 testers for 14 days
 
 Planned for later versions: budgets, recurring entries, a lend and borrow (udhaar) tracker, app lock (PIN or fingerprint), hide balances, receipt photos, tags, encrypted backups, a daily reminder, favourite entries, credit card accounts, and a home-screen widget.
 
 ## More documentation
 
 - [ANDROID.md](ANDROID.md): building, running and the Google Cloud setup
+- [PLAY_STORE.md](PLAY_STORE.md): release signing, Play Console answers, store listing and the closed test
 - [PROJECT_PROMPT.md](PROJECT_PROMPT.md): the full product specification and decisions
 
 ## Notes

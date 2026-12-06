@@ -71,8 +71,8 @@ works meanwhile.
 6. **Clients → Create client → Android**:
    - Name: `InOutly Android (debug)`
    - Package name: `com.musab.inoutly`
-   - SHA-1: the debug key fingerprint below. Later add a second Android client with the
-     **Play App Signing** SHA-1 from Play Console.
+   - SHA-1: the debug key fingerprint below. Release builds need two more Android clients:
+     one for the upload key and one for the **Play App Signing** key (see [PLAY_STORE.md](PLAY_STORE.md)).
 7. No `google-services.json` or client secret is needed for this sign-in method.
 
 While the app is in *Testing*, Google may ask you to approve Drive access again about once a
@@ -80,7 +80,8 @@ week. Before the Play Store release, press **Publish app** on the Audience page 
 is non-sensitive, so no security review is required).
 
 Debug SHA-1 on this PC: `42:AD:FD:16:22:A8:10:38:FC:2F:A4:DD:2E:68:3C:8F:27:72:9F:A1`
-(public certificate fingerprint, not a secret). To read it again:
+Upload key SHA-1 (release builds): `47:11:4E:30:6E:26:77:89:70:EB:8E:90:4A:F8:B7:C9:57:E4:A5:C4`
+(public certificate fingerprints, not secrets). To read the debug one again:
 
 ```powershell
 & "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android -keypass android | Select-String SHA1
