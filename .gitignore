@@ -19,6 +19,9 @@ dev-data/
 .DS_Store
 Thumbs.db
 
+# Python caches (play-store/tools)
+__pycache__/
+
 # Logs
 *.log
 npm-debug.log*
