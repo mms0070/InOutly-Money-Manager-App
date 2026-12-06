@@ -1,54 +1,256 @@
 # InOutly — Daily Money Tracker
 
-Offline-first cash book: money in, money out, and the **balance after every entry**, with daily/weekly/monthly reports, balance checks against bank statements, and backups.
+An offline-first cash book for Android: money in, money out, and the **balance after every single entry**, so you can check your records against a bank statement line by line.
 
-## Run locally
+InOutly is a React + TypeScript app wrapped as a native Android app with Capacitor. All data stays on the phone. Backups go only where the user chooses: a private folder in their own Google Drive, or a file they save.
 
-```powershell
+> **Status:** Version 1.0. The web app and the Android app are feature-complete and tested on the Android emulator. Before the Play Store release: Google Cloud OAuth client (switches on Drive backup), release signing, privacy policy and store listing. See [Roadmap](#roadmap).
+
+## Why InOutly
+
+Most expense apps show daily totals only. When the app and the bank disagree by Rs 10, you have to re-check everything. InOutly is built around three ideas:
+
+- **A running balance on every row.** Each entry shows the balance left after it, for all accounts together or for one account alone, so it lines up with that account's statement.
+- **Automatic carry-forward.** Every day, week and month opens with the previous closing balance. There are no manual "carry forward" income entries that inflate income reports.
+- **Balance Check.** Enter a statement balance at a date and time. InOutly compares it with its own balance at that moment, saves the check, and narrows down where a difference first appeared.
+
+## Features
+
+### Home
+- Total balance with a count-up animation and a 30-day balance trend
+- Today's money in and out; this month's in, out and net, with spending compared to the same days last month
+- Balance per account, recent entries and backup status
+
+### Day book
+- **Daily**, **Calendar** and **Monthly** views; the monthly view expands into weeks
+- Newest first, like a bank statement: closing balance at the top of each day, opening balance at the bottom
+- Every row shows category, note, account, amount and **`Bal`**, the balance after that entry
+- Pick one account and every balance becomes that account's own running balance
+- Month switcher and a summary bar with In, Out and Closing
+
+### Adding entries
+- Money In, Money Out or Transfer; the form is tinted to match
+- Custom number pad with `00`, backspace and a built-in calculator (`1200+350`, `×`, `÷`)
+- Category and account pickers as icon grids; new categories can be created on the spot
+- Note autocomplete from past notes. Picking a suggestion also fills its usual category and account
+- **Save**, or **Save & next** to enter many items in a row
+- Backdate with a date-time picker or the Now / Yesterday / 2 days ago shortcuts
+- Edit, delete to Trash with Undo, and restore from Trash
+
+### Reports
+- Daily, Weekly, Monthly or Custom range, with ‹ › to step through periods
+- Opening, Total in, Total out, Net and Closing, with % change against the same stretch of the previous period
+- Donut chart and ranked list by category; tap a category to see its entries
+- In vs Out bar chart and balance trend line
+- Export to **PDF**, **Excel (.xlsx)** or **CSV**. On Android the file opens in the share sheet (WhatsApp, Drive, email…)
+
+### Search
+- Search by note, category, account or exact amount
+- Filter by type, account, category and date range, with In and Out totals for the results
+
+### Balance Check (reconciliation)
+- Enter the statement balance and its date and time for an account
+- See InOutly's balance at that exact moment and the difference
+- Saved checks appear inside the day book: ✓ matched, or ⚠ off by Rs X
+- InOutly shows the entries between the last matched check and the first mismatched one, so only those need checking. Tick entries as verified while you go
+- If the difference can't be found, add an adjustment entry. It corrects the balance but stays out of income and spending reports
+
+### Accounts and categories
+- Default accounts: Cash, Bank and Mobile Wallet, each with an opening balance. Add, rename, recolour or archive
+- Transfers between accounts change both balances but are not counted as income or spending
+- Separate In and Out categories with icons and colours. Add, reorder, recolour or archive
+
+### Import
+- **From Money Manager** (the Realbyte app's Excel export):
+  - A preview before anything is saved
+  - Emoji in category names become icons
+  - An "Opening Balance" row becomes the account's opening balance, not income
+  - Manual carry-forward entries are detected and skipped by default; tick any that were real income
+  - Re-importing the same file creates no duplicates
+  - The whole import is one transaction: on any error, nothing is saved
+- **From Excel** using InOutly's own template (Date, Type, Amount, Category, Account, To Account, Note)
+
+### Backup and restore
+- **Google Drive**: a private app folder (`drive.appdata` scope), Back up now, restore from a list of backups, keep the last 5, 10, 20 or 30
+- **Automatic backup** Off, Daily, Weekly or Monthly at a chosen time. On Android it runs in the background with WorkManager, even when the app is closed, with an optional Wi-Fi-only setting and a notification if it fails. In the browser build, a due backup runs when the app is open
+- **Backup file** (JSON) to save or share, and restore from it
+- Backup history, and two reset levels (delete entries only, or complete reset), both with type-to-confirm
+
+### Look and feel
+- Dark-first design with champagne-gold accents, plus light and system themes
+- Spring animations, count-up figures and swipe-down sheets; respects the system "reduce motion" setting
+- Short sound effects synthesised with Web Audio (no audio files) and haptic feedback; both can be turned off
+- The Android back button closes the top sheet or screen first, then returns to Home, then minimises the app
+- Any currency (default PKR), `1,250,000` or `12,50,000` number format, and a choice of week start day
+
+## How balances work
+
+- **Money is stored as whole numbers in minor units** (paisa): Rs 1,234.56 is stored as `123456`. No floating point. `.00` is hidden on screen.
+- **Balances are never stored.** They are calculated from the entries every time: oldest to newest by date and time (ties broken by creation time), then shown newest first. Adding, editing, backdating or deleting an entry updates every balance after it.
+- An account's **opening balance** is its balance before its first entry.
+- **Transfers** move money between two accounts. The total doesn't change, and transfers are left out of In and Out.
+- **Adjustments** (from Balance Check) change the balance but are left out of In and Out reports.
+- Every period adds up: Opening + In − Out = Closing (plus adjustments, and transfers when viewing one account).
+
+The ledger engine is [`src/lib/ledger.ts`](src/lib/ledger.ts): pure functions, covered by unit tests.
+
+## Tech stack
+
+| Area | Used |
+|---|---|
+| UI | React 19, TypeScript, Vite |
+| Styling | Tailwind CSS v4 with semantic design tokens ([`src/index.css`](src/index.css)) |
+| Animation | Motion |
+| Database | IndexedDB via Dexie (works offline inside the Android WebView) |
+| State | Zustand |
+| Charts | Recharts; a hand-drawn SVG sparkline on Home |
+| Dates | date-fns |
+| Export | jsPDF + jspdf-autotable (PDF), SheetJS (Excel, CSV) |
+| Icons and fonts | Phosphor Icons, Inter, Playfair Display |
+| Android | Capacitor 9, plus a custom Java plugin: Google Identity authorization, WorkManager scheduling and a Drive v3 REST client |
+| Tests | Vitest |
+
+## Getting started
+
+### Requirements
+
+- **Node.js 24 or newer** (the Capacitor 9 CLI requires it)
+- For Android: Android Studio with the Android SDK (its bundled Java is used for builds)
+
+### Run in the browser
+
+```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173 (best viewed at phone width).
+Open <http://localhost:5173>. The layout is made for phone width, so use your browser's device toolbar.
 
-In development, the app loads `dev-data/money-manager-export.xls` (your real Money Manager export) on the first run so every screen shows real data. That folder is git-ignored and is never part of a production build.
+The app starts with default accounts and categories and no entries. During development, if `dev-data/money-manager-export.xls` exists, it is imported automatically on the first run so every screen shows real data. That folder is git-ignored and is never part of a build.
 
-## Scripts
+### Scripts
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the local dev server |
-| `npm test` | Run unit tests (ledger, import, money, calculator) |
+| `npm run dev` | Start the dev server on port 5173 |
+| `npm test` | Run the unit tests |
 | `npm run typecheck` | TypeScript check |
-| `npm run build` | Production web build (later wrapped for Android) |
+| `npm run build` | Type-check, then build for production into `dist/` |
+| `npm run preview` | Serve the production build locally |
 
-## Project layout
+### Android
+
+```powershell
+npm run build
+npx cap sync android
+npx cap open android   # then press Run in Android Studio
+```
+
+[ANDROID.md](ANDROID.md) has the full guide: emulator or phone, live reload, building from the terminal, and the Google Cloud setup.
+
+## Google Drive setup
+
+Drive backup needs an OAuth client in a Google Cloud project with the **Google Drive API** enabled and the `.../auth/drive.appdata` scope. Everything else works without it: use **Save backup file** instead, which holds exactly the same data.
+
+- **Android:** create an *Android* OAuth client for package `com.musab.inoutly` with your signing key's SHA-1. No client ID or secret goes into the code. Step by step: [ANDROID.md](ANDROID.md#turning-on-google-drive-backup-one-time-google-cloud-setup).
+- **Browser build:** create a *Web application* OAuth client and add `http://localhost:5173` (and any other address you serve the app from) under *Authorised JavaScript origins*. Then copy `.env.example` to `.env.local` and fill in:
+
+  ```
+  VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+  ```
+
+## Project structure
 
 ```
 src/
-  lib/ledger.ts          Running balances, day groups, period summaries (pure, tested)
-  lib/money.ts           Integer-paisa money formatting & parsing
-  import/moneyManager.ts Money Manager import: opening balance, carry-forward detection, dedupe
-  backup/                Backup file, Google Drive, scheduler, Excel/CSV/PDF export
-  db/                    On-device database (IndexedDB via Dexie)
-  state/                 Settings, navigation (with Back-button support), toasts
-  components/            UI kit, entry sheet (number pad + calculator), ledger rows
-  screens/               Home, Book, Reports, More, Accounts, Categories, Balance Check, …
+  App.tsx              App shell: tabs, pushed screens, Android back button, theme
+  main.tsx             Entry point
+  index.css            Design tokens (dark and light) and utilities
+  lib/
+    ledger.ts          Ledger engine: running balances, day groups, period summaries, note suggestions
+    money.ts           Integer-paisa formatting and parsing, currencies
+    calc.ts            Safe calculator for the number pad (no eval)
+    dates.ts           Periods (day, week, month, custom) and labels
+    feedback.ts        Sound effects (Web Audio) and haptics
+    icons.tsx          Category and account icons, colour palette
+  db/
+    db.ts              Database schema (Dexie)
+    types.ts           Data types and default settings
+    repo.ts            Read and write functions: entries, accounts, categories, checks, reset
+    defaults.ts        Default accounts and categories
+  state/               Settings, navigation, toasts, live data provider, back-button stack
+  import/              Money Manager import: HTML table reader, preview plan, one-transaction apply
+  backup/              Backup file, Google Drive (browser), scheduler, Excel/CSV/PDF export, Excel import
+  native/              Capacitor helpers and the DriveBackup plugin interface
+  components/          UI kit, entry sheet (number pad, pickers), ledger rows and day blocks, layout
+  screens/             Home, Book, Reports, More, Accounts, Categories, Balance Check, Backup,
+                       Import, Search, Settings, Trash, About
+android/               Capacitor Android project
+  app/src/main/java/com/musab/inoutly/
+    MainActivity.java  Registers the DriveBackup plugin; edge-to-edge display
+    backup/            DriveBackupPlugin (JavaScript bridge), BackupScheduler and BackupWorker
+                       (WorkManager), DriveRest (Drive v3 REST client)
+capacitor.config.ts    App id, splash screen, system bars, optional live-reload server
+vite.config.ts         Vite, React and Tailwind; dev-only data loader
 ```
 
-## Google Drive backup
+## Data and backups
 
-Needs a Google Cloud OAuth client. Create `.env.local` with:
+The on-device database has these tables:
 
+| Table | Holds |
+|---|---|
+| `entries` | Every in, out and transfer: amount (paisa), account, category, note, date and time, trash time, verified and adjustment flags, import key |
+| `accounts` | Name, type, icon, colour, opening balance, order, archived |
+| `categories` | In or Out, name, icon, colour, order, archived |
+| `checkpoints` | Balance Check results: account, date and time, statement balance |
+| `backups` | Backup history |
+| `settings` | Currency, theme, sounds, backup schedule and other preferences |
+
+A backup is one JSON file named `inoutly-backup-YYYY-MM-DD_HHmm.json`:
+
+```json
+{ "app": "InOutly", "format": 1, "exportedAt": 0, "accounts": [], "categories": [], "entries": [], "checkpoints": [], "settings": [] }
 ```
-VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-```
 
-Until then, use **Save backup file** — it contains exactly the same data.
+Device-only settings, such as the Drive connection and the last backup time, are left out. Google Drive stores the same format. On Android the app keeps a current snapshot at `files/backup/latest.json`, which the background job uploads. A restore replaces all data in one transaction.
 
-## Android
+## Privacy
 
-See [`ANDROID.md`](ANDROID.md) for building, running on the emulator/phone, and the one-time
-Google Cloud setup that switches on Drive backup.
+- No server, no account, no ads and no analytics.
+- Data lives in the app's on-device database, and the app works fully without internet.
+- The internet is used only for Google sign-in and Drive backup and restore, and only after the user connects Drive.
+- Drive access is limited to the app's own hidden folder (`drive.appdata`). InOutly cannot see any other Drive files.
+- Android's automatic cloud backup is turned off (`allowBackup="false"`), so financial data never leaves the phone silently. Phone-to-phone transfer still works.
+- Android permissions: `INTERNET`, and `POST_NOTIFICATIONS` only to report a failed automatic backup.
 
-See `PROJECT_PROMPT.md` for the full specification.
+## Tests
+
+`npm test` runs Vitest on the logic that must never be wrong:
+
+- [`src/lib/ledger.test.ts`](src/lib/ledger.test.ts): running balances, backdated entries, day grouping, per-account balances, period summaries, note suggestions
+- [`src/lib/money.test.ts`](src/lib/money.test.ts): formatting, parsing without rounding errors, the calculator
+- [`src/import/moneyManager.test.ts`](src/import/moneyManager.test.ts): reading the export, opening balance, carry-forward detection, duplicate protection. One test uses a real export from `dev-data/` and is skipped automatically when that file isn't there
+
+## Roadmap
+
+Before the Play Store release:
+
+- [ ] Google Cloud OAuth client, then test Drive backup, restore and the background job
+- [ ] Check sounds and haptics on a real phone
+- [ ] Release signing with Play App Signing
+- [ ] Privacy policy page
+- [ ] Store listing and a closed test with 12 testers for 14 days
+
+Planned for later versions: budgets, recurring entries, a lend and borrow (udhaar) tracker, app lock (PIN or fingerprint), hide balances, receipt photos, tags, encrypted backups, a daily reminder, favourite entries, credit card accounts, and a home-screen widget.
+
+## More documentation
+
+- [ANDROID.md](ANDROID.md): building, running and the Google Cloud setup
+- [PROJECT_PROMPT.md](PROJECT_PROMPT.md): the full product specification and decisions
+
+## Notes
+
+InOutly is an independent project. It is not affiliated with Realbyte or the Money Manager app; its import feature only reads files that users export from that app themselves.
+
+No license has been added to this repository yet.
