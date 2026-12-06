@@ -155,9 +155,9 @@ MATCH YOUR BANK STATEMENT
 • Mark entries as verified while you check them
 
 REPORTS
-• Daily, weekly, monthly or custom periods
-• Totals, the change from the last period, and where the money went by category
-• Export to Excel, CSV or PDF
+• Today, last 7 days, last 30 days, month, year or any date range
+• Totals, the change from the last period, average spent per day and where the money went
+• Export to PDF, Excel or CSV: pick the columns, show In and Out separately or in one coloured column
 
 BACKUP AND RESTORE
 • Automatic backup to a private folder in your own Google Drive: daily, weekly or monthly

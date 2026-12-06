@@ -38,11 +38,18 @@ Most expense apps show daily totals only. When the app and the bank disagree by 
 - Edit, delete to Trash with Undo, and restore from Trash
 
 ### Reports
-- Daily, Weekly, Monthly or Custom range, with ‹ › to step through periods
+- Day, last 7 days, last 30 days, Month, Year or a Custom date range, with ‹ › to step through periods
+- Custom range shortcuts: Last month, Last 3 months, This year, All time
 - Opening, Total in, Total out, Net and Closing, with % change against the same stretch of the previous period
+- Average spent per day and the share of income saved
 - Donut chart and ranked list by category; tap a category to see its entries
-- In vs Out bar chart and balance trend line
-- Export to **PDF**, **Excel (.xlsx)** or **CSV**. On Android the file opens in the share sheet (WhatsApp, Drive, email…)
+- Biggest spends of the period, In vs Out bar chart and balance trend line
+- Export to **PDF**, **Excel (.xlsx)** or **CSV**, with a live preview. Date, Note and Balance are always included. You choose:
+  - Time, Category and Account columns on or off
+  - In and Out as two columns, or one signed Amount column (in green, out red) for a narrower table
+  - Newest or oldest first, and everything, money in only or money out only
+  - A totals-by-category table at the end
+- Choices are remembered. On Android the file opens in the share sheet (WhatsApp, Drive, email…)
 
 ### Search
 - Search by note, category, account or exact amount
