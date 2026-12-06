@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { CaretLeft, CaretRight, ChartDonut, FileCsv, FilePdf, FileXls, TrendDown, TrendUp } from '@phosphor-icons/react';
+import { motion as m } from 'motion/react';
 import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { TopBar } from '../components/layout/TopBar';
@@ -14,14 +15,22 @@ import { useData } from '../state/data';
 import { useFmt, useSetting } from '../state/settings';
 import { useUI } from '../state/ui';
 import { balanceAt, rowsInRange, summarize, type PeriodSummary } from '../lib/ledger';
+import { ExportSheet, type ExportFormat } from '../components/reports/ExportSheet';
+import { press } from '../lib/motion';
 import { pctChange } from '../lib/money';
-import { addDays, format, fromInputDate, periodFor, periodLabel, shiftPeriod, startOfDay, toInputDate, weeksOfMonth, endOfDay, type Period, type PeriodKind } from '../lib/dates';
-import { exportCSV, exportExcel, exportPDF } from '../backup/exporters';
-import { toast } from '../state/toast';
+import { addDays, addMonths, endOfMonth, format, fromInputDate, periodCaption, periodFor, periodLabel, shiftPeriod, startOfDay, startOfMonth, toInputDate, weeksOfMonth, endOfDay, type Period, type PeriodKind } from '../lib/dates';
 import { feedback } from '../lib/feedback';
-import { savedMessage } from '../native/platform';
 
-type Kind = Exclude<PeriodKind, 'year'>;
+type Kind = Exclude<PeriodKind, 'week'>;
+
+const KINDS: { value: Kind; label: string }[] = [
+  { value: 'day', label: 'Day' },
+  { value: 'last7', label: '7 days' },
+  { value: 'last30', label: '30 days' },
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
+  { value: 'custom', label: 'Custom' },
+];
 
 export function ReportsScreen() {
   const data = useData();
@@ -29,18 +38,31 @@ export function ReportsScreen() {
   const fmt = useFmt();
   const scope = useUI((s) => s.scope);
   const weekStartsOn = useSetting('weekStartsOn');
-  const currency = useSetting('currency');
   const [period, setPeriod] = useState<Period>(() => periodFor('month', Date.now(), weekStartsOn));
   const [side, setSide] = useState<'out' | 'in'>('out');
   const [openCat, setOpenCat] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const [lastFormat, setLastFormat] = useState<ExportFormat>('pdf');
 
   const setKind = (k: Kind) => {
-    if (k === 'custom') {
-      const end = endOfDay(Date.now()).getTime();
-      setPeriod({ kind: 'custom', start: startOfDay(addDays(Date.now(), -29)).getTime(), end });
-    } else setPeriod(periodFor(k, Date.now(), weekStartsOn));
+    // Custom starts from the dates on screen, ready to adjust.
+    if (k === 'custom') setPeriod({ kind: 'custom', start: period.start, end: Math.min(period.end, endOfDay(Date.now()).getTime()) });
+    else setPeriod(periodFor(k, Date.now(), weekStartsOn));
   };
+
+  const setRange = (start: number, end: number) => {
+    const [a, b] = start <= end ? [start, end] : [end, start];
+    setPeriod({ kind: 'custom', start: startOfDay(a).getTime(), end: endOfDay(b).getTime() });
+  };
+
+  const now = Date.now();
+  const firstEntryAt = ledger.rows[0]?.entry.date ?? now;
+  const quickRanges = [
+    { label: 'Last month', start: startOfMonth(addMonths(now, -1)).getTime(), end: endOfMonth(addMonths(now, -1)).getTime() },
+    { label: 'Last 3 months', start: startOfMonth(addMonths(now, -2)).getTime(), end: now },
+    { label: 'This year', start: new Date(new Date(now).getFullYear(), 0, 1).getTime(), end: now },
+    { label: 'All time', start: firstEntryAt, end: now },
+  ];
 
   const s = useMemo(() => summarize(ledger, period.start, period.end, scope), [ledger, period, scope]);
   // A period still in progress is compared with the same stretch of the previous period.
@@ -78,20 +100,24 @@ export function ReportsScreen() {
     return out;
   }, [ledger, period, scope]);
 
-  const doExport = async (kind: 'pdf' | 'xlsx' | 'csv') => {
-    setBusy(kind);
-    try {
-      const spec = { start: period.start, end: period.end, scope, currency, title: `${periodLabel(period)} · ${scope ? data.accountById.get(scope)?.name : 'All accounts'}` };
-      const how = kind === 'pdf' ? await exportPDF(data, spec) : kind === 'xlsx' ? await exportExcel(data, spec) : await exportCSV(data, spec);
-      feedback('success');
-      toast({ message: savedMessage(`${kind === 'xlsx' ? 'Excel' : kind.toUpperCase()} report`, how), tone: 'success' });
-    } catch (e) {
-      feedback('error');
-      toast({ message: (e as Error).message || 'Export failed', tone: 'error' });
-    } finally {
-      setBusy(null);
-    }
+  const openExport = (kind: ExportFormat) => {
+    feedback('toggle');
+    setLastFormat(kind);
+    setExporting(kind);
   };
+
+  // Biggest single spends in the period.
+  const topOut = useMemo(
+    () =>
+      rowsInRange(ledger, period.start, period.end, scope)
+        .filter((r) => r.entry.type === 'out' && !r.entry.adjustment)
+        .sort((a, b) => b.entry.amount - a.entry.amount)
+        .slice(0, 5),
+    [ledger, period, scope],
+  );
+
+  // Days so far in the period (a period still running counts up to today).
+  const daysSoFar = Math.max(1, Math.ceil((Math.min(period.end, now) - period.start) / 86_400_000));
 
   const catRows = useMemo(
     () => (openCat ? rowsInRange(ledger, period.start, period.end, scope).filter((r) => r.entry.categoryId === openCat && !r.entry.adjustment).reverse() : []),
@@ -108,37 +134,47 @@ export function ReportsScreen() {
     <div className="pb-32">
       <TopBar title="Reports" eyebrow="Insights" />
       <div className="space-y-3 px-5">
-        <Segmented<Kind>
-          label="Report period"
-          value={period.kind as Kind}
-          onChange={setKind}
-          size="sm"
-          options={[
-            { value: 'day', label: 'Daily' },
-            { value: 'week', label: 'Weekly' },
-            { value: 'month', label: 'Monthly' },
-            { value: 'custom', label: 'Custom' },
-          ]}
-        />
+        <Segmented<Kind> label="Report period" value={period.kind as Kind} onChange={setKind} size="sm" options={KINDS} />
         <ScopeChips />
         {period.kind === 'custom' ? (
-          <div className="grid grid-cols-2 gap-2">
-            <DateInput label="From" value={period.start} onChange={(t) => setPeriod({ ...period, start: t })} />
-            <DateInput label="To" value={period.end} onChange={(t) => setPeriod({ ...period, end: endOfDay(t).getTime() })} />
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <DateInput label="From" value={period.start} onChange={(t) => setRange(t, period.end)} />
+              <DateInput label="To" value={period.end} onChange={(t) => setRange(period.start, t)} />
+            </div>
+            <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+              {quickRanges.map((q) => (
+                <m.button
+                  key={q.label}
+                  type="button"
+                  whileTap={press}
+                  onClick={() => {
+                    feedback('toggle');
+                    setRange(q.start, q.end);
+                  }}
+                  className="h-9 shrink-0 rounded-full bg-surface-2 px-3.5 text-[13px] font-semibold text-text-2 hairline hover:text-text"
+                >
+                  {q.label}
+                </m.button>
+              ))}
+            </div>
           </div>
         ) : (
           <div className="flex items-center justify-between">
             <IconButton label="Previous period" onClick={() => setPeriod(shiftPeriod(period, -1, weekStartsOn))}>
               <CaretLeft size={20} weight="bold" />
             </IconButton>
-            <p className="font-serif text-[18px] font-semibold text-text">{periodLabel(period)}</p>
+            <div className="min-w-0 text-center">
+              {periodCaption(period) && <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">{periodCaption(period)}</p>}
+              <p className="truncate font-serif text-[18px] font-semibold text-text">{periodLabel(period)}</p>
+            </div>
             <IconButton label="Next period" disabled={period.end >= Date.now()} className="disabled:opacity-30" onClick={() => setPeriod(shiftPeriod(period, 1, weekStartsOn))}>
               <CaretRight size={20} weight="bold" />
             </IconButton>
           </div>
         )}
 
-        <PeriodCard s={s} prev={prev} scoped={scope !== null} />
+        <PeriodCard s={s} prev={prev} scoped={scope !== null} days={daysSoFar} />
 
         {/* Category breakdown */}
         <SectionTitle>Where the money {side === 'out' ? 'went' : 'came from'}</SectionTitle>
@@ -193,6 +229,18 @@ export function ReportsScreen() {
           )}
         </div>
 
+        {/* Biggest spends */}
+        {topOut.length > 0 && (
+          <>
+            <SectionTitle>Biggest spends</SectionTitle>
+            <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+              {topOut.map((r) => (
+                <EntryRow key={r.entry.id} row={r} scope={scope} showDate={format(r.entry.date, 'd MMM')} />
+              ))}
+            </div>
+          </>
+        )}
+
         {/* In vs Out */}
         {bars.length > 1 && (
           <>
@@ -233,17 +281,20 @@ export function ReportsScreen() {
         {/* Export */}
         <SectionTitle>Export this report</SectionTitle>
         <div className="grid grid-cols-3 gap-2">
-          <Button variant="solid" onClick={() => void doExport('pdf')} disabled={!!busy} icon={<FilePdf size={20} weight="duotone" className="text-out" />}>
-            {busy === 'pdf' ? '…' : 'PDF'}
+          <Button variant="solid" onClick={() => openExport('pdf')} icon={<FilePdf size={20} weight="duotone" className="text-out" />}>
+            PDF
           </Button>
-          <Button variant="solid" onClick={() => void doExport('xlsx')} disabled={!!busy} icon={<FileXls size={20} weight="duotone" className="text-in" />}>
-            {busy === 'xlsx' ? '…' : 'Excel'}
+          <Button variant="solid" onClick={() => openExport('xlsx')} icon={<FileXls size={20} weight="duotone" className="text-in" />}>
+            Excel
           </Button>
-          <Button variant="solid" onClick={() => void doExport('csv')} disabled={!!busy} icon={<FileCsv size={20} weight="duotone" className="text-gold" />}>
-            {busy === 'csv' ? '…' : 'CSV'}
+          <Button variant="solid" onClick={() => openExport('csv')} icon={<FileCsv size={20} weight="duotone" className="text-gold" />}>
+            CSV
           </Button>
         </div>
+        <p className="px-1 text-[12.5px] text-text-3">Pick the columns, In/Out layout and order before saving.</p>
       </div>
+
+      <ExportSheet open={exporting !== null} onClose={() => setExporting(null)} period={period} scope={scope} initialFormat={exporting ?? lastFormat} />
 
       <Sheet open={!!openCat} onClose={() => setOpenCat(null)} title={openCat ? categoryById.get(openCat)?.name ?? 'Category' : ''}>
         <p className="mb-2 text-[13px] text-text-3">{periodLabel(period)} · {catRows.length} entries</p>
@@ -257,8 +308,9 @@ export function ReportsScreen() {
   );
 }
 
-function PeriodCard({ s, prev, scoped }: { s: PeriodSummary; prev: PeriodSummary; scoped: boolean }) {
+function PeriodCard({ s, prev, scoped, days }: { s: PeriodSummary; prev: PeriodSummary; scoped: boolean; days: number }) {
   const fmt = useFmt();
+  const saved = s.in > 0 ? Math.round((s.net / s.in) * 100) : null;
   const inChange = pctChange(s.in, prev.in);
   const outChange = pctChange(s.out, prev.out);
   return (
@@ -274,6 +326,16 @@ function PeriodCard({ s, prev, scoped }: { s: PeriodSummary; prev: PeriodSummary
           <span>
             Net <span className={`tnum font-semibold ${s.net >= 0 ? 'text-in' : 'text-out'}`}>{fmt.money(s.net, 'always')}</span>
           </span>
+          {s.out > 0 && days > 1 && (
+            <span>
+              Avg <span className="tnum font-semibold text-text-2">{fmt.money(Math.round(s.out / days / 100) * 100)}</span>/day
+            </span>
+          )}
+          {saved !== null && (
+            <span>
+              Saved <span className={`tnum font-semibold ${saved >= 0 ? 'text-in' : 'text-out'}`}>{saved}%</span>
+            </span>
+          )}
           {s.adjustments !== 0 && <span>Adjustments {fmt.money(s.adjustments, 'always')}</span>}
           {scoped && (s.transfersIn > 0 || s.transfersOut > 0) && (
             <span>
@@ -323,7 +385,7 @@ function DateInput({ label, value, onChange }: { label: string; value: number; o
 
 function buildBuckets(p: Period, weekStartsOn: 0 | 1 | 6): { start: number; end: number; label: string }[] {
   if (p.kind === 'day') return [];
-  if (p.kind === 'week') {
+  if (p.kind === 'week' || p.kind === 'last7') {
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(p.start, i);
       return { start: startOfDay(d).getTime(), end: endOfDay(d).getTime(), label: format(d, 'EEE') };
