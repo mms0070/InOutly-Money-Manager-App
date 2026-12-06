@@ -25,6 +25,7 @@ const AccountsScreen = named(() => import('./screens/Accounts'), 'AccountsScreen
 const CategoriesScreen = named(() => import('./screens/Categories'), 'CategoriesScreen');
 const BalanceCheckScreen = named(() => import('./screens/BalanceCheck'), 'BalanceCheckScreen');
 const BackupScreen = named(() => import('./screens/Backup'), 'BackupScreen');
+const DriveScreen = named(() => import('./screens/Drive'), 'DriveScreen');
 const ImportScreen = named(() => import('./screens/Import'), 'ImportScreen');
 const SettingsScreen = named(() => import('./screens/Settings'), 'SettingsScreen');
 const TrashScreen = named(() => import('./screens/Trash'), 'TrashScreen');
@@ -113,6 +114,9 @@ function StackLayer({ screen, depth }: { screen: Screen; depth: number }) {
       break;
     case 'backup':
       content = <BackupScreen />;
+      break;
+    case 'drive':
+      content = <DriveScreen />;
       break;
     case 'import':
       content = <ImportScreen />;

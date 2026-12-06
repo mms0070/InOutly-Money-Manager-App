@@ -8,6 +8,7 @@ export type Screen =
   | { name: 'categories' }
   | { name: 'balance-check'; accountId?: string }
   | { name: 'backup' }
+  | { name: 'drive' }
   | { name: 'import' }
   | { name: 'settings' }
   | { name: 'trash' }

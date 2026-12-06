@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { ArrowDownLeft, ArrowUpRight, CaretRight, CloudCheck, CloudSlash, GearSix, MagnifyingGlass, Plus, Receipt } from '@phosphor-icons/react';
+import { ArrowDownLeft, ArrowUpRight, CaretRight, GearSix, MagnifyingGlass, Plus, Receipt } from '@phosphor-icons/react';
 import { useMemo } from 'react';
 import { TopBar } from '../components/layout/TopBar';
 import { Sparkline } from '../components/ui/Sparkline';
@@ -8,12 +8,13 @@ import { AnimatedMoney, TintIcon } from '../components/ui/Money';
 import { SectionTitle, EmptyState } from '../components/ui/Controls';
 import { EntryRow } from '../components/ledger/EntryRow';
 import { useData } from '../state/data';
-import { useFmt, useSetting } from '../state/settings';
+import { useFmt } from '../state/settings';
 import { useUI } from '../state/ui';
 import { balanceAt, summarize } from '../lib/ledger';
 import { pctChange } from '../lib/money';
 import { addDays, endOfDay, endOfMonth, format, startOfDay, startOfMonth, addMonths } from '../lib/dates';
-import { formatDistanceToNowStrict } from 'date-fns';
+import { DriveStatusRow } from '../components/backup/DriveStatus';
+import { useDriveStatus } from '../backup/driveSession';
 
 export function HomeScreen() {
   const { ledger, activeAccounts } = useData();
@@ -22,8 +23,7 @@ export function HomeScreen() {
   const setTab = useUI((s) => s.setTab);
   const setScope = useUI((s) => s.setScope);
   const openEntry = useUI((s) => s.openEntry);
-  const lastBackupAt = useSetting('lastBackupAt');
-  const schedule = useSetting('backupSchedule');
+  const drive = useDriveStatus();
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -167,19 +167,8 @@ export function HomeScreen() {
           )}
         </div>
 
-        {/* Backup status */}
-        <button
-          type="button"
-          onClick={() => push({ name: 'backup' })}
-          className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left hairline hover:bg-surface-2"
-        >
-          {lastBackupAt ? <CloudCheck size={22} weight="duotone" className="text-in" aria-hidden /> : <CloudSlash size={22} weight="duotone" className="text-warn" aria-hidden />}
-          <span className="flex-1 text-[13.5px] text-text-2">
-            {lastBackupAt ? `Last backup ${formatDistanceToNowStrict(lastBackupAt, { addSuffix: true })}` : 'Not backed up yet'}
-            <span className="text-text-3"> · {schedule === 'off' ? 'Auto backup off' : `Auto backup ${schedule}`}</span>
-          </span>
-          <CaretRight size={16} className="text-text-3" aria-hidden />
-        </button>
+        {/* Google Drive backup status (refreshes every minute) */}
+        <DriveStatusRow st={drive} onClick={() => push({ name: 'drive' })} className="mt-4" />
       </div>
     </div>
   );

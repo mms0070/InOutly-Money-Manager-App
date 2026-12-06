@@ -73,13 +73,16 @@ function loadGis(): Promise<void> {
   return gisLoading;
 }
 
-/** Signs in (or refreshes the token). Must be called from a user tap the first time. */
-export async function connectDrive(interactive = true): Promise<void> {
+/**
+ * Signs in (or refreshes the token). Must be called from a user tap the first time.
+ * Resolves with the Google account's email when the sign-in reports it.
+ */
+export async function connectDrive(interactive = true): Promise<string | null> {
   if (isNative) {
     try {
       const r = await DriveBackup.authorize({ interactive });
       token = { value: r.accessToken, expiresAt: Date.now() + r.expiresIn * 1000 };
-      return;
+      return r.email || null;
     } catch (e) {
       throw new Error((e as Error).message || 'Google sign-in failed.');
     }
@@ -99,12 +102,22 @@ export async function connectDrive(interactive = true): Promise<void> {
     });
     client.requestAccessToken({ prompt: interactive ? 'consent' : '' });
   });
+  return null;
 }
 
-export function disconnectDrive(): void {
-  if (isNative) void DriveBackup.signOut();
-  else if (token && window.google) window.google.accounts.oauth2.revoke(token.value);
+/** Signs out: stops background backups and revokes InOutly's Drive access. Backups on Drive stay. */
+export async function disconnectDrive(account?: string | null): Promise<void> {
+  const current = token;
   token = null;
+  if (isNative) await DriveBackup.signOut(account ? { account } : undefined).catch(() => undefined);
+  else if (current && window.google) window.google.accounts.oauth2.revoke(current.value);
+}
+
+/** Email of the connected Google account (Drive's about endpoint accepts the drive.appdata scope). */
+export async function fetchAccountEmail(): Promise<string | null> {
+  const res = await api('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)');
+  const body = (await res.json()) as { user?: { emailAddress?: string } };
+  return body.user?.emailAddress ?? null;
 }
 
 async function api(path: string, init: RequestInit = {}): Promise<Response> {

@@ -61,6 +61,7 @@ export async function syncNativeStatus(): Promise<void> {
   const { s, set } = useSettings.getState();
   const st = await DriveBackup.getStatus().catch(() => null);
   if (!st) return;
+  if (st.account && s.driveConnected && !s.driveAccount) set('driveAccount', st.account);
   if (st.lastSuccessAt && st.lastSuccessAt > (s.lastBackupAt ?? 0) + 1000) {
     set('lastBackupAt', st.lastSuccessAt);
     await db.backups.add({ id: uid(), at: st.lastSuccessAt, target: 'drive', trigger: 'scheduled', ok: true });

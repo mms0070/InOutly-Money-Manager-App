@@ -14,7 +14,7 @@ export interface BackupFile {
 }
 
 // Device-specific or sensitive keys are never written to a backup.
-const LOCAL_ONLY_SETTINGS = new Set(['driveConnected', 'devSeeded', 'lastBackupAt', 'nativeErrorSeenAt']);
+const LOCAL_ONLY_SETTINGS = new Set(['driveConnected', 'driveAccount', 'devSeeded', 'lastBackupAt', 'nativeErrorSeenAt']);
 
 export async function createBackup(): Promise<BackupFile> {
   const [accounts, categories, entries, checkpoints, settings] = await Promise.all([

@@ -1,26 +1,22 @@
-import { CheckCircle, ClockCounterClockwise, CloudArrowDown, CloudArrowUp, DownloadSimple, FileArrowUp, FileXls, GoogleDriveLogo, Info, UploadSimple, Warning } from '@phosphor-icons/react';
+import { motion } from 'motion/react';
+import { CaretRight, CheckCircle, ClockCounterClockwise, DownloadSimple, FileArrowUp, FileXls, UploadSimple, Warning } from '@phosphor-icons/react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { formatDistanceToNowStrict } from 'date-fns';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { ScreenHeader } from '../components/layout/TopBar';
-import { Button } from '../components/ui/Button';
-import { ListRow, SectionTitle, Switch } from '../components/ui/Controls';
-import { DriveBackup } from '../native/driveBackup';
-import { Segmented } from '../components/ui/Segmented';
-import { Sheet } from '../components/ui/Sheet';
+import { ListRow, SectionTitle } from '../components/ui/Controls';
 import { useConfirm } from '../components/ui/Overlays';
+import { DriveChip, DriveGlyph } from '../components/backup/DriveStatus';
 import { useUI } from '../state/ui';
 import { useData } from '../state/data';
 import { useSettings, useSetting } from '../state/settings';
 import { toast } from '../state/toast';
 import { db, uid } from '../db/db';
 import { completeReset, deleteAllEntries } from '../db/repo';
-import type { BackupSchedule } from '../db/types';
-import { backupFileName, createBackup, parseBackup, restoreBackup } from '../backup/backupFile';
-import { connectDrive, disconnectDrive, downloadBackup, hasValidToken, isDriveConfigured, listBackups, type DriveFile } from '../backup/drive';
-import { runDriveBackup } from '../backup/scheduler';
+import { backupFileName, createBackup } from '../backup/backupFile';
+import { useDriveStatus } from '../backup/driveSession';
+import { confirmAndRestore } from '../backup/restoreFlow';
 import { exportExcel } from '../backup/exporters';
-import { isNative, saveFile, savedMessage } from '../native/platform';
+import { saveFile, savedMessage } from '../native/platform';
 import { downloadTemplate, importInOutlyExcel } from '../backup/excelImport';
 import { feedback } from '../lib/feedback';
 import { friendlyDateTime } from '../lib/dates';
@@ -30,72 +26,23 @@ export function BackupScreen() {
   const popScreen = useUI((s) => s.popScreen);
   const push = useUI((s) => s.push);
   const set = useSettings((s) => s.set);
-  const schedule = useSetting('backupSchedule');
-  const time = useSetting('backupTime');
-  const keep = useSetting('backupKeep');
-  const wifiOnly = useSetting('backupWifiOnly');
-  const connected = useSetting('driveConnected');
-  const lastBackupAt = useSetting('lastBackupAt');
   const currency = useSetting('currency');
+  const drive = useDriveStatus();
   const history = useLiveQuery(() => db.backups.orderBy('at').reverse().limit(10).toArray(), []) ?? [];
-  const [busy, setBusy] = useState<string | null>(null);
-  const [driveFiles, setDriveFiles] = useState<DriveFile[] | null>(null);
   const [confirm, dialog] = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
   const excelInput = useRef<HTMLInputElement>(null);
-  const configured = isDriveConfigured();
 
-  const run = async (key: string, fn: () => Promise<void>) => {
-    setBusy(key);
+  const run = async (_key: string, fn: () => Promise<void>) => {
     try {
       await fn();
     } catch (e) {
       feedback('error');
       toast({ message: (e as Error).message || 'Something went wrong', tone: 'error' });
-    } finally {
-      setBusy(null);
     }
   };
 
-  const ensureToken = async () => {
-    if (!hasValidToken()) await connectDrive(!connected);
-    if (!connected) set('driveConnected', true);
-  };
-
-  const backupNow = () =>
-    run('drive', async () => {
-      await ensureToken();
-      await runDriveBackup('manual');
-      feedback('success');
-      toast({ message: 'Backed up to Google Drive', tone: 'success' });
-    });
-
-  const openDriveRestore = () =>
-    run('list', async () => {
-      await ensureToken();
-      setDriveFiles(await listBackups());
-    });
-
-  const restoreFrom = async (text: string, label: string) => {
-    const b = parseBackup(text);
-    const ok = await confirm({
-      title: 'Restore this backup?',
-      body: (
-        <>
-          <b>{label}</b> — {b.entries.filter((e) => !e.deletedAt).length} entries, {b.accounts.length} accounts.
-          <br />
-          This replaces everything currently in InOutly on this phone.
-        </>
-      ),
-      confirmLabel: 'Restore',
-      danger: true,
-    });
-    if (!ok) return;
-    await restoreBackup(b);
-    await useSettings.getState().load();
-    feedback('success');
-    toast({ message: 'Backup restored', tone: 'success' });
-  };
+  const restoreFrom = (text: string, label: string) => confirmAndRestore(confirm, text, label);
 
   const saveBackupFile = () =>
     run('file', async () => {
@@ -112,103 +59,23 @@ export function BackupScreen() {
       <ScreenHeader title="Backup & Restore" onBack={popScreen} />
       <div className="px-5">
         {/* Google Drive */}
-        <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
-          <div className="flex items-center gap-3 px-4 pb-2 pt-4">
-            <span className="grid size-11 place-items-center rounded-2xl bg-gold-soft text-gold">
-              <GoogleDriveLogo size={24} weight="duotone" aria-hidden />
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.985 }}
+          onClick={() => push({ name: 'drive' })}
+          className="flex w-full items-center gap-3.5 rounded-[var(--radius-card)] bg-surface p-4 text-left hairline hover:bg-surface-2"
+        >
+          <DriveGlyph st={drive} size={50} />
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-[16px] font-semibold text-text">Google Drive</span>
+              <DriveChip st={drive} />
             </span>
-            <div className="flex-1">
-              <p className="text-[16px] font-semibold text-text">Google Drive</p>
-              <p className="text-[12.5px] text-text-3">
-                {!configured ? 'Setup needed' : connected ? 'Connected · private app folder' : 'Not connected'}
-                {lastBackupAt ? ` · last backup ${formatDistanceToNowStrict(lastBackupAt, { addSuffix: true })}` : ''}
-              </p>
-            </div>
-          </div>
-
-          {!configured && (
-            <p className="mx-4 mb-3 flex gap-2 rounded-xl bg-warn-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-text-2">
-              <Info size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-              Drive backup needs a Google Cloud sign-in key for this app (set as VITE_GOOGLE_CLIENT_ID). Until then, use the backup file below — it holds exactly the same data.
-            </p>
-          )}
-
-          <div className="space-y-3 px-4 pb-4">
-            <div>
-              <p className="mb-1.5 text-[13px] font-medium text-text-2">Automatic backup</p>
-              <Segmented<BackupSchedule>
-                label="Automatic backup"
-                size="sm"
-                value={schedule}
-                onChange={(v) => {
-                  set('backupSchedule', v);
-                  // Android 13+: allow a notification if a background backup ever fails.
-                  if (isNative && v !== 'off') void DriveBackup.requestNotificationPermission().catch(() => undefined);
-                }}
-                options={[
-                  { value: 'off', label: 'Off' },
-                  { value: 'daily', label: 'Daily' },
-                  { value: 'weekly', label: 'Weekly' },
-                  { value: 'monthly', label: 'Monthly' },
-                ]}
-              />
-            </div>
-            {schedule !== 'off' && (
-              <div className="flex gap-2">
-                <label className="flex-1">
-                  <span className="mb-1 block text-[12px] text-text-3">Time</span>
-                  <input type="time" value={time} onChange={(e) => set('backupTime', e.target.value)} className="h-11 w-full rounded-xl bg-surface-2 px-3 text-[15px] outline-none hairline" />
-                </label>
-                <label className="flex-1">
-                  <span className="mb-1 block text-[12px] text-text-3">Keep last</span>
-                  <select value={keep} onChange={(e) => set('backupKeep', Number(e.target.value))} className="h-11 w-full rounded-xl bg-surface-2 px-3 text-[15px] outline-none hairline">
-                    {[5, 10, 20, 30].map((n) => (
-                      <option key={n} value={n}>
-                        {n} backups
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-            )}
-            {schedule !== 'off' && isNative && (
-              <div className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
-                <span className="flex-1 text-[14px] text-text">Only on Wi-Fi</span>
-                <Switch checked={wifiOnly} onChange={(v) => set('backupWifiOnly', v)} label="Back up only on Wi-Fi" />
-              </div>
-            )}
-            {schedule !== 'off' && (
-              <p className="text-[12.5px] leading-relaxed text-text-3">
-                {isNative
-                  ? connected
-                    ? 'Runs automatically at this time, even when InOutly is closed. If one fails, you get a notification.'
-                    : 'Tap “Back up now” once to connect Google Drive; after that it runs automatically, even when InOutly is closed.'
-                  : 'Runs when InOutly is open at or after this time.'}
-              </p>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="gold" disabled={!configured || !!busy} onClick={() => void backupNow()} icon={<CloudArrowUp size={18} weight="bold" />}>
-                {busy === 'drive' ? 'Backing up…' : 'Back up now'}
-              </Button>
-              <Button variant="solid" disabled={!configured || !!busy} onClick={() => void openDriveRestore()} icon={<CloudArrowDown size={18} weight="bold" />}>
-                Restore
-              </Button>
-            </div>
-            {configured && connected && (
-              <button
-                type="button"
-                className="text-[13px] font-medium text-text-3 underline-offset-2 hover:underline"
-                onClick={() => {
-                  disconnectDrive();
-                  set('driveConnected', false);
-                  toast({ message: 'Google Drive disconnected' });
-                }}
-              >
-                Disconnect Google Drive
-              </button>
-            )}
-          </div>
-        </div>
+            <span className="mt-1 block text-[13px] text-text-2">{drive.headline}</span>
+            <span className="block truncate text-[12px] text-text-3">{drive.detail}</span>
+          </span>
+          <CaretRight size={16} className="shrink-0 text-text-3" aria-hidden />
+        </motion.button>
 
         {/* This device */}
         <SectionTitle>On this device</SectionTitle>
@@ -324,29 +191,6 @@ export function BackupScreen() {
         </div>
       </div>
 
-      <Sheet open={driveFiles !== null} onClose={() => setDriveFiles(null)} title="Restore from Drive">
-        {driveFiles?.length === 0 ? (
-          <p className="py-8 text-center text-[14px] text-text-3">No backups found on Google Drive yet.</p>
-        ) : (
-          <div className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-surface hairline">
-            {driveFiles?.map((f) => (
-              <ListRow
-                key={f.id}
-                icon={<CloudArrowDown size={20} weight="duotone" />}
-                title={friendlyDateTime(new Date(f.createdTime).getTime())}
-                subtitle={f.size ? `${(Number(f.size) / 1024).toFixed(0)} KB` : f.name}
-                onClick={() =>
-                  void run('restore', async () => {
-                    const text = await downloadBackup(f.id);
-                    setDriveFiles(null);
-                    await restoreFrom(text, friendlyDateTime(new Date(f.createdTime).getTime()));
-                  })
-                }
-              />
-            ))}
-          </div>
-        )}
-      </Sheet>
       {dialog}
     </div>
   );

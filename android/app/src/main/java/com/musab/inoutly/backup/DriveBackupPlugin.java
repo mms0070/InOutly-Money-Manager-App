@@ -1,6 +1,7 @@
 package com.musab.inoutly.backup;
 
 import android.Manifest;
+import android.accounts.Account;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.os.Build;
@@ -19,6 +20,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.auth.api.identity.RevokeAccessRequest;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
 import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.common.api.Scope;
@@ -96,11 +99,28 @@ public class DriveBackupPlugin extends Plugin {
             call.reject("Google did not return Drive access.", "NO_TOKEN");
             return;
         }
-        BackupScheduler.prefs(getContext()).edit().putBoolean("connected", true).apply();
+        String email = accountEmail(result);
+        SharedPreferences.Editor edit = BackupScheduler.prefs(getContext()).edit().putBoolean("connected", true);
+        if (email != null) edit.putString("account", email);
+        edit.apply();
         JSObject ret = new JSObject();
         ret.put("accessToken", token);
         ret.put("expiresIn", 3300);
+        ret.put("email", email);
         call.resolve(ret);
+    }
+
+    /** The Google account Drive access was granted for (shown in the app so the user knows where backups go). */
+    private static String accountEmail(AuthorizationResult result) {
+        try {
+            GoogleSignInAccount acc = result.toGoogleSignInAccount();
+            if (acc == null) return null;
+            if (acc.getEmail() != null) return acc.getEmail();
+            Account a = acc.getAccount();
+            return a != null ? a.name : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static String friendly(Exception e) {
@@ -138,11 +158,27 @@ public class DriveBackupPlugin extends Plugin {
         call.resolve();
     }
 
+    /**
+     * Stops background backups and revokes InOutly's Drive access for the account, so the next
+     * "Connect" asks again (and lets the user pick another account). Backups already on Drive stay.
+     */
     @PluginMethod
     public void signOut(PluginCall call) {
+        SharedPreferences p = BackupScheduler.prefs(getContext());
+        String email = call.getString("account", p.getString("account", null));
         BackupScheduler.cancelAll(getContext());
-        BackupScheduler.prefs(getContext()).edit().putBoolean("connected", false).apply();
-        call.resolve();
+        p.edit().putBoolean("connected", false).remove("account").apply();
+        if (email == null || email.isEmpty()) {
+            call.resolve();
+            return;
+        }
+        RevokeAccessRequest req = RevokeAccessRequest.builder()
+            .setAccount(new Account(email, "com.google"))
+            .setScopes(Collections.singletonList(new Scope(BackupWorker.SCOPE)))
+            .build();
+        Identity.getAuthorizationClient(getContext())
+            .revokeAccess(req)
+            .addOnCompleteListener(t -> call.resolve());
     }
 
     @PluginMethod
@@ -150,6 +186,7 @@ public class DriveBackupPlugin extends Plugin {
         SharedPreferences p = BackupScheduler.prefs(getContext());
         JSObject ret = new JSObject();
         ret.put("connected", p.getBoolean("connected", false));
+        ret.put("account", p.getString("account", null));
         ret.put("scheduled", p.getBoolean("scheduled", false));
         ret.put("frequency", p.getString("frequency", "off"));
         ret.put("time", p.getString("time", "21:00"));

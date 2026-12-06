@@ -96,6 +96,8 @@ export interface Settings {
   lastAccountId: string | null;
   lastBackupAt: number | null;
   driveConnected: boolean;
+  /** Email of the Google account Drive backups go to (shown on this phone only, never backed up). */
+  driveAccount: string | null;
   devSeeded: boolean;
   onboarded: boolean;
 }
@@ -116,6 +118,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastAccountId: null,
   lastBackupAt: null,
   driveConnected: false,
+  driveAccount: null,
   devSeeded: false,
   onboarded: false,
 };
