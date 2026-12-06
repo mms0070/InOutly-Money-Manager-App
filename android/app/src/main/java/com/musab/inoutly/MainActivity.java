@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // App-specific native plugins must be registered before the bridge starts.
         registerPlugin(DriveBackupPlugin.class);
+        registerPlugin(WindowBackgroundPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

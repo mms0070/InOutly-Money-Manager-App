@@ -1,7 +1,10 @@
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 /** True inside the Android app (Capacitor), false in a normal browser. */
 export const isNative = Capacitor.isNativePlatform();
+
+/** Native colour behind the status and gesture bars (see WindowBackgroundPlugin.java). */
+const WindowBackground = registerPlugin<{ setColor(options: { color: string }): Promise<void> }>('WindowBackground');
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -49,6 +52,12 @@ export async function applySystemBars(theme: 'dark' | 'light'): Promise<void> {
     await SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
   } catch {
     /* older WebView — ignore */
+  }
+  try {
+    // After setStyle, which resets the window colour to the fixed near-black theme background.
+    await WindowBackground.setColor({ color: theme === 'dark' ? '#0A0A0C' : '#F6F3EC' });
+  } catch {
+    /* not critical — the bars keep the default colour */
   }
 }
 
