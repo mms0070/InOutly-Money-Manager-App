@@ -72,12 +72,15 @@ Most expense apps show daily totals only. When the app and the bank disagree by 
 
 ### Backup and restore
 - **Google Drive**: a private app folder (`drive.appdata` scope), Back up now, restore from a list of backups, keep the last 5, 10, 20 or 30
+- **Google Drive screen** that shows at a glance whether Drive is connected, which Google account backups go to, and the last and next backup. **Sign out** stops backups and revokes the app's Drive access; backups already in Drive are kept
+- The Home and More screens show the live Drive status ("Backed up 5 minutes ago" or "Not connected")
 - **Automatic backup** Off, Daily, Weekly or Monthly at a chosen time. On Android it runs in the background with WorkManager, even when the app is closed, with an optional Wi-Fi-only setting and a notification if it fails. In the browser build, a due backup runs when the app is open
 - **Backup file** (JSON) to save or share, and restore from it
 - Backup history, and two reset levels (delete entries only, or complete reset), both with type-to-confirm
 
 ### Look and feel
 - Dark-first design with champagne-gold accents, plus light and system themes
+- More tab as a bento board: Drive status, accounts total and quick settings (theme, sounds, vibration, currency) as tiles
 - Spring animations, count-up figures and swipe-down sheets; respects the system "reduce motion" setting
 - Short sound effects synthesised with Web Audio (no audio files) and haptic feedback; both can be turned off
 - The Android back button closes the top sheet or screen first, then returns to Home, then minimises the app

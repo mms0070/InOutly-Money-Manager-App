@@ -38,7 +38,9 @@
         <li>accounts (for example “Cash” or “Bank”) and their opening balances;</li>
         <li>entries: the amount, date and time, category, account and any note you type;</li>
         <li>categories, balance checks (the statement balances you enter) and settings such as currency and theme;</li>
-        <li>a history of backups: when each one ran and whether it worked.</li>
+        <li>a history of backups: when each one ran and whether it worked;</li>
+        <li>if you connect Google Drive, the email address of the Google account you chose, so the app can show where your
+          backups go.</li>
       </ul>
       <p>
         This data is kept in the app’s private storage on your phone, where other apps can’t read it. It is never sent to the
@@ -48,14 +50,19 @@
 
       <h2>Google Drive backup (optional)</h2>
       <p>
-        If you tap <strong>Back up now</strong> or turn on automatic backup, Android asks you to choose a Google account and to
-        allow InOutly to use Google Drive.
+        If you tap <strong>Connect Google account</strong> or <strong>Back up now</strong>, Android asks you to choose a Google
+        account and to allow InOutly to use Google Drive.
       </p>
       <ul>
         <li>
           <strong>What InOutly asks for:</strong> only the <code>drive.appdata</code> permission, which lets it create, read and
           delete its own files in a hidden app folder in your Google Drive. InOutly cannot see, open or change any of your other
-          Drive files, and it does not receive your contacts, emails or profile.
+          Drive files, and it does not receive your contacts or emails.
+        </li>
+        <li>
+          <strong>Your account email:</strong> the only account detail InOutly reads is the email address of the Google account
+          you chose, so the Google Drive screen can show which account your backups go to. It stays on your phone: it is not put
+          in backup files and is never sent to the developer. Signing out removes it.
         </li>
         <li><strong>What is uploaded:</strong> a backup file containing the InOutly data listed above.</li>
         <li>
@@ -76,9 +83,10 @@
       </p>
       <h3>Stopping Drive backups</h3>
       <p>
-        Set <strong>Automatic backup</strong> to <strong>Off</strong> in More → Backup &amp; Restore. To remove InOutly’s access to
-        your Drive completely, open <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>,
-        choose InOutly and remove its access.
+        Turn off <strong>Automatic backup</strong> on the Google Drive screen (More → Google Drive). To stop Drive backups and
+        remove InOutly’s access completely, tap <strong>Sign out</strong> on the same screen, or open
+        <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>, choose InOutly and remove its
+        access. Backups already in your Drive are kept until you delete them.
       </p>
       <h3>Deleting Drive backups</h3>
       <p>

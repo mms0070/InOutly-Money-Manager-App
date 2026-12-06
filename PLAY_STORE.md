@@ -209,11 +209,11 @@ New personal developer accounts must run a **closed test with at least 12 tester
 
 Do this once the Play signing OAuth client from step 2 exists.
 
-1. In the current app: **More → Backup & Restore → Back up now** (Google Drive), and also **Save backup file** and send the file to yourself (Drive, WhatsApp or email).
+1. In the current app: **Back up now** on the Google Drive screen (older versions: More → Backup & Restore), and also **Save backup file** (More → Files) and send the file to yourself (Drive, WhatsApp or email).
 2. Note your account balances.
 3. Uninstall the old InOutly.
 4. Install InOutly from the Play testing link.
-5. **More → Backup & Restore → Restore** (Google Drive), or **Restore from backup file**.
+5. **More → Google Drive → Connect Google account → Restore**, or **More → Files → Restore from backup file**.
 6. Check that the balances match what you noted.
 
 ## Checklist for future updates
