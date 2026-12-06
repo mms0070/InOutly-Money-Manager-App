@@ -77,6 +77,29 @@ export interface SettingRow {
 }
 
 export type ThemeSetting = 'dark' | 'light' | 'system';
+
+/** Layout of exported reports (PDF, Excel, CSV). Date, note and balance are always included. */
+export interface ReportOptions {
+  time: boolean;
+  category: boolean;
+  account: boolean;
+  /** Two columns (In, Out) or one signed Amount column: green for money in, red for money out. */
+  amounts: 'separate' | 'combined';
+  order: 'newest' | 'oldest';
+  show: 'all' | 'in' | 'out';
+  /** Adds totals per category (PDF table, Excel sheet). */
+  categoryTotals: boolean;
+}
+
+export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
+  time: false,
+  category: true,
+  account: true,
+  amounts: 'separate',
+  order: 'newest',
+  show: 'all',
+  categoryTotals: true,
+};
 export type BackupSchedule = 'off' | 'daily' | 'weekly' | 'monthly';
 
 export interface Settings {
@@ -91,6 +114,7 @@ export interface Settings {
   backupTime: string;
   backupKeep: number;
   backupWifiOnly: boolean;
+  reportOptions: ReportOptions;
   /** Android: newest background-backup error already shown in the history. */
   nativeErrorSeenAt: number;
   lastAccountId: string | null;
@@ -114,6 +138,7 @@ export const DEFAULT_SETTINGS: Settings = {
   backupTime: '21:00',
   backupKeep: 10,
   backupWifiOnly: false,
+  reportOptions: DEFAULT_REPORT_OPTIONS,
   nativeErrorSeenAt: 0,
   lastAccountId: null,
   lastBackupAt: null,
