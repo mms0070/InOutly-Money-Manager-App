@@ -1,6 +1,5 @@
-import { motion } from 'motion/react';
 import { ArrowRight, SealCheck } from '@phosphor-icons/react';
-import { memo } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import type { LedgerRow, AccountScope } from '../../lib/ledger';
 import { balanceAfter, deltaFor } from '../../lib/ledger';
 import { useData } from '../../state/data';
@@ -29,23 +28,24 @@ export const EntryRow = memo(function EntryRow({ row, scope, showDate }: { row: 
   const balance = balanceAfter(row, scope);
   const sign = kind === 'in' ? '+' : kind === 'out' ? '−' : '';
   const amountClass = kind === 'in' ? 'text-in' : kind === 'out' ? 'text-out' : 'text-transfer';
+  // Saved a moment ago: let the eye find it.
+  const [fresh] = useState(() => Date.now() - e.createdAt < 2500);
 
   return (
-    <motion.button
+    <button
       type="button"
-      layout="position"
       onClick={() => openEntry({ editId: e.id })}
-      whileTap={{ scale: 0.985 }}
-      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2"
+      className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-[background-color,scale] duration-150 hover:bg-surface-2 active:scale-[0.985] ${fresh ? 'fresh' : ''}`}
+      style={fresh ? ({ '--fresh': `var(--${kind})` } as CSSProperties) : undefined}
       aria-label={`${title}, ${sign === '+' ? 'in' : sign === '−' ? 'out' : 'transfer'} ${fmt.money(e.amount)}, balance after ${fmt.money(balance)}`}
     >
       <TintIcon icon={icon} color={color} size={40} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
-          <span className="truncate text-[15px] font-medium text-text">{title}</span>
+          <span className="truncate text-[15.5px] font-medium text-text">{title}</span>
           {e.verified && <SealCheck size={15} weight="fill" className="shrink-0 text-in" aria-label="Verified" />}
         </span>
-        <span className="mt-0.5 flex items-center gap-1 truncate text-[12.5px] text-text-3">
+        <span className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-text-3">
           {showDate && <span className="shrink-0">{showDate} ·</span>}
           {e.type === 'transfer' ? (
             <>
@@ -62,14 +62,14 @@ export const EntryRow = memo(function EntryRow({ row, scope, showDate }: { row: 
         </span>
       </span>
       <span className="shrink-0 text-right">
-        <span className={`tnum block text-[15px] font-semibold ${amountClass}`}>
+        <span className={`tnum block text-[15.5px] font-semibold ${amountClass}`}>
           {sign}
           {fmt.num(e.amount)}
         </span>
-        <span className="tnum mt-0.5 block text-[12px] text-text-3">
+        <span className="tnum mt-0.5 block text-[12.5px] text-text-3">
           Bal <span className="text-text-2">{`${balance < 0 ? '−' : ''}${fmt.num(balance)}`}</span>
         </span>
       </span>
-    </motion.button>
+    </button>
   );
 });

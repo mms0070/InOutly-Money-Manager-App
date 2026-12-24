@@ -61,7 +61,7 @@ export function SearchScreen() {
   }, [results]);
 
   const scope = accountId || null;
-  const selectCls = 'h-10 min-w-0 flex-1 rounded-xl bg-surface-2 px-2.5 text-[13.5px] text-text outline-none hairline';
+  const selectCls = 'h-12 min-w-0 flex-1 rounded-2xl bg-surface-2 px-3 text-[14.5px] text-text outline-none hairline focus:shadow-[inset_0_0_0_1.5px_var(--gold)]';
 
   return (
     <div className="pb-16">
@@ -121,9 +121,9 @@ export function SearchScreen() {
         ) : (
           <>
             <p className="px-1 text-[13px] text-text-3" role="status">
-              {results.length} result{results.length === 1 ? '' : 's'} · <span className="text-in">+{fmt.num(totals!.i)}</span> · <span className="text-out">−{fmt.num(totals!.o)}</span>
+              {results.length} result{results.length === 1 ? '' : 's'} · <span className="text-in">{fmt.plus(totals!.i)}</span> · <span className="text-out">{fmt.minus(totals!.o)}</span>
             </p>
-            <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+            <div className="divide-y divide-[var(--border)] card overflow-hidden">
               {results.slice(0, 300).map((r) => (
                 <EntryRow key={r.entry.id} row={r} scope={scope} showDate={format(r.entry.date, 'd MMM yy')} />
               ))}

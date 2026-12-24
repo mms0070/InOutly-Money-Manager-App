@@ -11,7 +11,7 @@ export function SettingsScreen() {
         <div className="-mt-6">
           <AllSettings />
         </div>
-        <p className="mt-8 text-center text-[12px] text-text-3">Changes are saved straight away.</p>
+        <p className="mt-8 text-center text-[13px] text-text-3">Changes are saved straight away.</p>
       </div>
     </div>
   );

@@ -72,14 +72,14 @@ export function BackupScreen() {
               <DriveChip st={drive} />
             </span>
             <span className="mt-1 block text-[13px] text-text-2">{drive.headline}</span>
-            <span className="block truncate text-[12px] text-text-3">{drive.detail}</span>
+            <span className="block truncate text-[13px] text-text-3">{drive.detail}</span>
           </span>
           <CaretRight size={16} className="shrink-0 text-text-3" aria-hidden />
         </motion.button>
 
         {/* This device */}
         <SectionTitle>On this device</SectionTitle>
-        <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+        <div className="divide-y divide-[var(--border)] card overflow-hidden">
           <ListRow icon={<DownloadSimple size={20} weight="duotone" />} title="Save backup file" subtitle="Everything in one file — keep it safe or share it" onClick={() => void saveBackupFile()} />
           <ListRow icon={<UploadSimple size={20} weight="duotone" />} title="Restore from backup file" subtitle="Replaces the data on this phone" onClick={() => fileInput.current?.click()} />
         </div>
@@ -97,7 +97,7 @@ export function BackupScreen() {
 
         {/* Excel */}
         <SectionTitle>Excel</SectionTitle>
-        <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+        <div className="divide-y divide-[var(--border)] card overflow-hidden">
           <ListRow
             icon={<FileXls size={20} weight="duotone" />}
             title="Export everything to Excel"
@@ -142,7 +142,7 @@ export function BackupScreen() {
         {history.length > 0 && (
           <>
             <SectionTitle>Backup history</SectionTitle>
-            <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+            <div className="divide-y divide-[var(--border)] card overflow-hidden">
               {history.map((h) => (
                 <div key={h.id} className="flex items-start gap-3 px-4 py-3">
                   {h.ok ? <CheckCircle size={20} weight="fill" className="mt-0.5 text-in" aria-label="Succeeded" /> : <Warning size={20} weight="fill" className="mt-0.5 text-warn" aria-label="Failed" />}
@@ -150,7 +150,7 @@ export function BackupScreen() {
                     <span className="block text-[14px] text-text">
                       {h.target === 'drive' ? 'Google Drive' : 'Backup file'} · {h.trigger}
                     </span>
-                    <span className="block text-[12.5px] text-text-3">{h.message ?? friendlyDateTime(h.at)}</span>
+                    <span className="block text-[13px] text-text-3">{h.message ?? friendlyDateTime(h.at)}</span>
                   </span>
                 </div>
               ))}
@@ -160,7 +160,7 @@ export function BackupScreen() {
 
         {/* Reset */}
         <SectionTitle>Reset</SectionTitle>
-        <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+        <div className="divide-y divide-[var(--border)] card overflow-hidden">
           <ListRow
             danger
             icon={<ClockCounterClockwise size={20} weight="duotone" />}

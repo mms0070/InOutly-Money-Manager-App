@@ -131,11 +131,11 @@ export function BalanceCheckScreen({ initialAccountId }: { initialAccountId?: st
           </label>
           <div className="grid grid-cols-2 gap-2 rounded-2xl bg-surface-2 p-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-3">InOutly balance</p>
+              <p className="text-[13.5px] text-text-3">InOutly balance</p>
               <p className="tnum text-[16px] font-semibold text-text">{fmt.money(appAt)}</p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-3">Difference</p>
+              <p className="text-[13.5px] text-text-3">Difference</p>
               <AnimatePresence mode="wait">
                 <motion.p
                   key={liveDiff === null ? 'x' : Math.abs(liveDiff) < 1 ? 'ok' : 'bad'}
@@ -168,7 +168,7 @@ export function BalanceCheckScreen({ initialAccountId }: { initialAccountId?: st
                 Can't find it? Add adjustment of {fmt.money(Math.abs(range.bad.diff))}
               </Button>
             </div>
-            <div className="mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+            <div className="mt-3 divide-y divide-[var(--border)] card overflow-hidden">
               {range.rows.map((r) => (
                 <div key={r.entry.id} className="flex items-center">
                   <label className="grid h-full shrink-0 place-items-center pl-4">
@@ -194,11 +194,11 @@ export function BalanceCheckScreen({ initialAccountId }: { initialAccountId?: st
 
         <SectionTitle>Saved checks</SectionTitle>
         {evaluated.length === 0 ? (
-          <div className="rounded-[var(--radius-card)] bg-surface hairline">
+          <div className="card">
             <EmptyState icon={<Scales size={30} weight="duotone" />} title="No checks yet" body="Save a check whenever you look at your statement. Checks show up in the Book too." />
           </div>
         ) : (
-          <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+          <div className="divide-y divide-[var(--border)] card overflow-hidden">
             {evaluated.map(({ c, app, diff, ok }) => (
               <div key={c.id} className="flex items-center gap-3 px-4 py-3">
                 <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${ok ? 'bg-in-soft text-in' : 'bg-warn-soft text-warn'}`}>
@@ -206,7 +206,7 @@ export function BalanceCheckScreen({ initialAccountId }: { initialAccountId?: st
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14.5px] font-medium text-text">{friendlyDateTime(c.date)}</span>
-                  <span className="tnum block text-[12.5px] text-text-3">
+                  <span className="tnum block text-[13px] text-text-3">
                     Statement {fmt.num(c.statementBalance)} · App {fmt.num(app)}
                   </span>
                 </span>

@@ -6,7 +6,10 @@ import { Button, IconButton } from '../components/ui/Button';
 import { Field } from '../components/ui/Controls';
 import { Segmented } from '../components/ui/Segmented';
 import { Sheet } from '../components/ui/Sheet';
+import { ColorPicker } from '../components/ui/ColorPicker';
 import { TintIcon } from '../components/ui/Money';
+import { Engraving } from '../components/ui/Engraving';
+import { RollingMoney } from '../components/ui/Rolling';
 import { useData } from '../state/data';
 import { useFmt } from '../state/settings';
 import { useUI } from '../state/ui';
@@ -39,11 +42,14 @@ export function AccountsScreen() {
         }
       />
       <div className="px-5">
-        <div className="rounded-[var(--radius-card)] bg-gold-soft px-5 py-4 hairline">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-text-3">Total across accounts</p>
-          <p className="tnum mt-1 text-[28px] font-semibold text-text">{fmt.money(ledger.totalNow)}</p>
+        <div className="card-gold @container relative overflow-hidden rounded-[var(--radius-card)] px-5 py-5">
+          <Engraving pattern="rosette" className="-right-[90px] -top-[70px] size-[280px]" />
+          <p className="relative text-[14.5px] text-text-2">Total in all accounts</p>
+          <p className="relative mt-1.5 font-semibold tracking-[-0.02em] text-text">
+            <RollingMoney value={ledger.totalNow} maxSize={36} />
+          </p>
         </div>
-        <div className="mt-4 divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+        <div className="mt-4 divide-y divide-[var(--border)] card overflow-hidden">
           {active.map((a, i) => (
             <motion.button
               key={a.id}
@@ -56,9 +62,7 @@ export function AccountsScreen() {
               <TintIcon icon={a.icon} color={a.color} size={42} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15.5px] font-medium text-text">{a.name}</span>
-                <span className="block text-[12.5px] capitalize text-text-3">
-                  {a.kind} · opening {fmt.money(a.openingBalance)}
-                </span>
+                <span className="tnum block truncate text-[13px] text-text-3">Started with {fmt.money(a.openingBalance)}</span>
               </span>
               <span className="tnum text-[15.5px] font-semibold text-text">{fmt.money(ledger.byAccountNow.get(a.id) ?? 0)}</span>
             </motion.button>
@@ -66,8 +70,8 @@ export function AccountsScreen() {
         </div>
         {archived.length > 0 && (
           <>
-            <p className="mb-2 mt-6 px-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-text-3">Archived</p>
-            <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface opacity-75 hairline">
+            <p className="mb-2.5 mt-6 px-0.5 font-serif text-[18px] font-semibold text-text">Archived</p>
+            <div className="divide-y divide-[var(--border)] card overflow-hidden opacity-75">
               {archived.map((a) => (
                 <button key={a.id} type="button" onClick={() => setEditing(a)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
                   <TintIcon icon={a.icon} color={a.color} size={36} />
@@ -78,8 +82,8 @@ export function AccountsScreen() {
             </div>
           </>
         )}
-        <p className="mt-4 px-1 text-[12.5px] leading-relaxed text-text-3">
-          Move money between accounts with a <span className="font-semibold text-text-2">Transfer</span> entry — it changes both balances but isn't counted as money in or out.
+        <p className="mt-4 px-1 text-[13.5px] leading-relaxed text-text-3">
+          Move money between accounts with a <span className="font-semibold text-text-2">Transfer</span> entry. It changes both balances but isn't counted as money in or out.
         </p>
       </div>
       <AccountSheet value={editing} onClose={() => setEditing(null)} />
@@ -129,7 +133,7 @@ function AccountForm({ value, onDone }: { value: Account | 'new'; onDone: () => 
     <div className="space-y-4 pb-2">
       {!isNew && (
         <div className="rounded-2xl bg-surface-2 px-4 py-3">
-          <p className="text-[12px] text-text-3">Current balance</p>
+          <p className="text-[13px] text-text-3">Current balance</p>
           <p className="tnum text-[22px] font-semibold text-text">{fmt.money(ledger.byAccountNow.get(value.id) ?? 0)}</p>
         </div>
       )}
@@ -159,14 +163,7 @@ function AccountForm({ value, onDone }: { value: Account | 'new'; onDone: () => 
         hint="The balance before your first entry in this account."
         error={error && name.trim() ? error : undefined}
       />
-      <div>
-        <p className="mb-1.5 text-[13px] font-medium text-text-2">Colour</p>
-        <div className="flex flex-wrap gap-2">
-          {PALETTE.map((c) => (
-            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={c === color} onClick={() => setColor(c)} className={`size-10 rounded-full transition-transform ${c === color ? 'scale-110 ring-2 ring-[var(--text)] ring-offset-2 ring-offset-[var(--surface)]' : ''}`} style={{ backgroundColor: c }} />
-          ))}
-        </div>
-      </div>
+      <ColorPicker value={color} onChange={setColor} />
       <Button variant="gold" size="lg" block onClick={() => void submit()}>
         {isNew ? 'Add account' : 'Save'}
       </Button>

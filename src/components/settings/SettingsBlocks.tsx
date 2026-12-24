@@ -6,6 +6,7 @@ import { useSettings, useSetting, useFmt } from '../../state/settings';
 import { currencyName, currencySymbol, listCurrencies } from '../../lib/money';
 import { feedback } from '../../lib/feedback';
 import { press } from '../../lib/motion';
+import { switchTheme } from '../../lib/themeSwitch';
 import type { ThemeSetting } from '../../db/types';
 
 /** Serif section heading used by the redesigned settings. */
@@ -13,7 +14,7 @@ export function BlockTitle({ children, hint }: { children: ReactNode; hint?: Rea
   return (
     <div className="mb-3 mt-8 px-0.5">
       <h2 className="font-serif text-[19px] font-semibold text-text">{children}</h2>
-      {hint && <p className="mt-0.5 text-[12.5px] text-text-3">{hint}</p>}
+      {hint && <p className="mt-0.5 text-[13px] text-text-3">{hint}</p>}
     </div>
   );
 }
@@ -22,7 +23,7 @@ export function BlockTitle({ children, hint }: { children: ReactNode; hint?: Rea
 
 const PALETTES = {
   dark: { bg: '#0a0a0c', card: '#1a1a1f', line: '#34343c', gold: '#e2c27d' },
-  light: { bg: '#f6f3ec', card: '#ffffff', line: '#ddd5c6', gold: '#8c6a22' },
+  light: { bg: '#f6f3ec', card: '#ffffff', line: '#ddd5c6', gold: '#7b5d1e' },
 };
 
 function MiniScreen({ p }: { p: (typeof PALETTES)['dark'] }) {
@@ -73,7 +74,6 @@ export function RadioDot({ on }: { on: boolean }) {
 /** Three tappable theme previews. */
 export function ThemePicker({ height = 86, className = '' }: { height?: number; className?: string }) {
   const theme = useSetting('theme');
-  const set = useSettings((s) => s.set);
   return (
     <div role="radiogroup" aria-label="Theme" className={`grid grid-cols-3 gap-2.5 ${className}`}>
       {THEMES.map((t) => {
@@ -85,9 +85,9 @@ export function ThemePicker({ height = 86, className = '' }: { height?: number; 
             role="radio"
             aria-checked={on}
             whileTap={press}
-            onClick={() => {
+            onClick={(e) => {
               feedback('toggle');
-              set('theme', t.value);
+              switchTheme(t.value, { x: e.clientX, y: e.clientY });
             }}
             className={`rounded-[18px] p-2 text-left transition-colors ${on ? 'bg-gold-soft shadow-[inset_0_0_0_2px_var(--gold)]' : 'bg-surface-2 hairline'}`}
           >
@@ -118,12 +118,12 @@ export function ToggleTile({ icon, label, on, onChange, className = '' }: { icon
         onChange(!on);
         feedback('toggle');
       }}
-      className={`flex min-h-[108px] flex-col justify-between rounded-[20px] p-3.5 text-left transition-colors duration-200 ${on ? 'gold-fill shadow-[0_12px_28px_-16px_rgba(226,194,125,0.7)]' : 'bg-surface-2 text-text hairline'} ${className}`}
+      className={`flex min-h-[112px] flex-col justify-between !rounded-[22px] p-3.5 text-left ${on ? 'gold-fill' : 'card text-text'} ${className}`}
     >
       <span className={`grid size-10 place-items-center rounded-full ${on ? 'bg-black/12' : 'bg-surface-3 text-text-2'}`}>{icon}</span>
       <span>
         <span className="block text-[15px] font-semibold">{label}</span>
-        <span className={`block text-[12px] font-medium ${on ? 'text-[#1a1406]/70' : 'text-text-3'}`}>{on ? 'On' : 'Off'}</span>
+        <span className={`block text-[13px] font-medium ${on ? 'text-on-coin/75' : 'text-text-3'}`}>{on ? 'On' : 'Off'}</span>
       </span>
     </motion.button>
   );
@@ -153,9 +153,9 @@ export function VolumeSlider() {
   const volume = useSetting('volume');
   const set = useSettings((s) => s.set);
   return (
-    <div className="mt-2.5 flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 hairline">
+    <div className="card mt-2.5 flex items-center gap-3 px-4 py-3">
       <SpeakerHigh size={18} weight="duotone" className="shrink-0 text-gold" aria-hidden />
-      <span className="text-[13px] font-medium text-text-2">Volume</span>
+      <span className="text-[14px] font-medium text-text-2">Volume</span>
       <input
         type="range"
         min={0}
@@ -168,7 +168,7 @@ export function VolumeSlider() {
         onKeyUp={() => feedback('in')}
         className="h-2 flex-1 accent-[var(--gold)]"
       />
-      <span className="tnum w-9 text-right text-[12.5px] font-semibold text-text-2">{Math.round(volume * 100)}%</span>
+      <span className="tnum w-9 text-right text-[13px] font-semibold text-text-2">{Math.round(volume * 100)}%</span>
     </div>
   );
 }
@@ -195,7 +195,7 @@ export function CurrencyCard({ onOpen, compact }: { onOpen: () => void; compact?
   const fmt = useFmt();
   const symbol = currencySymbol(currency);
   return (
-    <motion.button type="button" whileTap={press} onClick={onOpen} className={`flex w-full items-center gap-3.5 rounded-[20px] bg-surface-2 text-left hairline ${compact ? 'p-3' : 'p-4'}`}>
+    <motion.button type="button" whileTap={press} onClick={onOpen} className={`card flex w-full items-center gap-3.5 text-left ${compact ? 'p-3.5' : 'p-4'}`}>
       <span
         className={`grid shrink-0 place-items-center rounded-2xl gold-fill font-serif font-bold ${compact ? 'size-12' : 'size-14'}`}
         style={{ fontSize: symbol.length > 2 ? 15 : symbol.length > 1 ? 19 : 24 }}
@@ -204,11 +204,11 @@ export function CurrencyCard({ onOpen, compact }: { onOpen: () => void; compact?
         {symbol}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-text-3">Currency</span>
+        <span className="block text-[13.5px] text-text-3">Currency</span>
         <span className="block truncate text-[16px] font-semibold text-text">{currencyName(currency)}</span>
-        <span className="tnum block truncate text-[12.5px] text-text-3">e.g. {fmt.money(123456789)}</span>
+        <span className="tnum block truncate text-[13px] text-text-3">e.g. {fmt.money(123456789)}</span>
       </span>
-      <span className="rounded-full bg-surface-3 px-2.5 py-1 text-[12px] font-bold tracking-wide text-text-2">{currency}</span>
+      <span className="rounded-full bg-surface-3 px-2.5 py-1 text-[13px] font-bold tracking-wide text-text-2">{currency}</span>
     </motion.button>
   );
 }
@@ -216,7 +216,7 @@ export function CurrencyCard({ onOpen, compact }: { onOpen: () => void; compact?
 export function ChipGroup<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; sub?: string }[]; onChange: (v: T) => void }) {
   return (
     <div>
-      <p className="mb-2 text-[12.5px] font-medium text-text-3">{label}</p>
+      <p className="mb-2 text-[14px] font-medium text-text-2">{label}</p>
       <div role="radiogroup" aria-label={label} className="flex gap-2">
         {options.map((o) => {
           const on = o.value === value;
@@ -231,10 +231,10 @@ export function ChipGroup<T extends string>({ label, value, options, onChange }:
                 feedback('toggle');
                 onChange(o.value);
               }}
-              className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-2xl px-2 py-1.5 transition-colors ${on ? 'gold-fill' : 'bg-surface-3 text-text-2'}`}
+              className={`flex min-h-11 flex-1 flex-col items-center justify-center rounded-2xl px-2 py-1.5 transition-colors ${on ? 'gold-fill' : 'bg-surface-2 text-text-2 hairline'}`}
             >
               <span className="tnum text-[14px] font-semibold">{o.label}</span>
-              {o.sub && <span className={`text-[10.5px] font-medium ${on ? 'text-[#1a1406]/70' : 'text-text-3'}`}>{o.sub}</span>}
+              {o.sub && <span className={`text-[12.5px] font-medium ${on ? 'text-on-coin/75' : 'text-text-3'}`}>{o.sub}</span>}
             </motion.button>
           );
         })}
@@ -249,7 +249,7 @@ export function FormatBlock() {
   const weekStartsOn = useSetting('weekStartsOn');
   const set = useSettings((s) => s.set);
   return (
-    <div className="mt-2.5 space-y-4 rounded-[20px] bg-surface-2 p-4 hairline">
+    <div className="card mt-2.5 space-y-4 p-4">
       <ChipGroup
         label="Number format"
         value={numberStyle}
@@ -285,11 +285,11 @@ export function CurrencyPicker({ open, onClose }: { open: boolean; onClose: () =
   const filtered = all.filter((c) => !q || c.code.toLowerCase().includes(q.toLowerCase()) || c.name.toLowerCase().includes(q.toLowerCase()));
   return (
     <Sheet open={open} onClose={onClose} title="Currency" size="full">
-      <label className="sticky top-0 z-10 -mx-5 mb-2 flex items-center gap-2 bg-[var(--glass)] px-5 pb-2 backdrop-blur-xl">
+      <label className="sticky top-0 z-10 -mx-5 mb-2 flex items-center gap-2 bg-[var(--sheet)] px-5 pb-2">
         <MagnifyingGlass size={18} className="text-text-3" aria-hidden />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search currency" aria-label="Search currency" className="h-11 flex-1 rounded-xl bg-surface-2 px-3 text-[16px] outline-none hairline" />
       </label>
-      <div className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-surface hairline">
+      <div className="divide-y divide-[var(--border)] card overflow-hidden">
         {filtered.map((c) => (
           <button
             key={c.code}

@@ -46,25 +46,25 @@ export function NumberPad({ onKey, doneLabel = 'Done' }: { onKey: (k: PadKey) =>
         const isOp = OPS.has(k) || k === '=';
         const isDone = k === 'done';
         const label =
-          k === 'back' ? <Backspace size={22} weight="duotone" aria-hidden /> : k === 'clear' ? 'C' : isDone ? doneLabel : k;
+          k === 'back' ? <Backspace size={24} aria-hidden /> : k === 'clear' ? 'C' : isDone ? doneLabel : k;
         return (
           <motion.button
             key={k}
             type="button"
-            whileTap={{ scale: 0.93 }}
+            whileTap={{ scale: 0.94, transition: { duration: 0.05 } }}
             aria-label={k === 'back' ? 'Backspace' : k === 'clear' ? 'Clear' : k === '−' ? 'Minus' : k === '×' ? 'Multiply' : k === '÷' ? 'Divide' : undefined}
             onClick={() => {
               feedback('tap');
               onKey(k);
             }}
-            className={`grid h-[52px] place-items-center rounded-2xl text-[21px] font-medium tnum transition-colors ${
+            className={`tnum grid h-[clamp(46px,6.4dvh,56px)] place-items-center short:h-[38px] rounded-[16px] font-medium ${
               isDone
-                ? 'gold-fill text-[16px] font-semibold'
+                ? 'gold-fill text-[17px] font-semibold'
                 : isOp
-                  ? 'bg-gold-soft text-gold'
+                  ? 'key key-op text-[24px] text-gold'
                   : k === 'clear' || k === 'back'
-                    ? 'bg-surface-3 text-text-2'
-                    : 'bg-surface-2 text-text hover:bg-surface-3'
+                    ? 'key text-[19px] text-text-2'
+                    : 'key text-[24px] text-text'
             }`}
           >
             {label}

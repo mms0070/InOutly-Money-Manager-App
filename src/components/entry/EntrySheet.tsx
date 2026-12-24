@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarBlank, CheckCircle, NotePencil, SealCheck, Trash, ArrowRight, X } from '@phosphor-icons/react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowDownLeft, ArrowRight, ArrowsLeftRight, ArrowUpRight, CalendarBlank, CaretDown, CheckCircle, NotePencil, SealCheck, Trash, X } from '@phosphor-icons/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Sheet } from '../ui/Sheet';
 import { Segmented } from '../ui/Segmented';
 import { Button, IconButton } from '../ui/Button';
@@ -8,6 +8,7 @@ import { Switch } from '../ui/Controls';
 import { TintIcon } from '../ui/Money';
 import { NumberPad, applyKey, type PadKey } from './NumberPad';
 import { PickerGrid } from './PickerGrid';
+import { TypedAmount } from './TypedAmount';
 import { useUI, type EntrySheet as EntrySheetRequest } from '../../state/ui';
 import { useData } from '../../state/data';
 import { useFmt, useSetting } from '../../state/settings';
@@ -16,6 +17,7 @@ import type { EntryType } from '../../db/types';
 import { evaluate, hasOperator } from '../../lib/calc';
 import { feedback } from '../../lib/feedback';
 import { toast } from '../../state/toast';
+import { coinMoment } from '../../state/coin';
 import { friendlyDateTime, fromInputDateTime, toInputDateTime, addDays } from '../../lib/dates';
 import { guessIcon, PALETTE } from '../../lib/icons';
 import { matchNotes } from '../../lib/ledger';
@@ -23,10 +25,12 @@ import { matchNotes } from '../../lib/ledger';
 type Panel = 'pad' | 'category' | 'account' | 'toAccount' | null;
 
 const TINT: Record<EntryType, string> = {
-  in: 'color-mix(in srgb, var(--in) 10%, transparent)',
-  out: 'color-mix(in srgb, var(--out) 10%, transparent)',
-  transfer: 'color-mix(in srgb, var(--transfer) 10%, transparent)',
+  in: 'color-mix(in srgb, var(--in) 17%, transparent)',
+  out: 'color-mix(in srgb, var(--out) 17%, transparent)',
+  transfer: 'color-mix(in srgb, var(--transfer) 17%, transparent)',
 };
+
+const slide = { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 8 }, transition: { duration: 0.16 } } as const;
 
 function minorToExpr(minor: number): string {
   const v = minor / 100;
@@ -165,6 +169,7 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
     }
     await addEntry(draft);
     feedback(type);
+    coinMoment(type);
     if (another) {
       setSavedCount((n) => n + 1);
       setExpr('');
@@ -175,8 +180,9 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
       setPanel('pad');
     } else {
       toast({
-        message: `${type === 'in' ? 'Money in' : type === 'out' ? 'Money out' : 'Transfer'} saved · ${fmt.money(amountMinor, 'never')}`,
-        tone: 'success',
+        message: `${type === 'in' ? 'Money in' : type === 'out' ? 'Money out' : 'Transfer'} saved`,
+        detail: `${fmt.money(amountMinor, 'never')} · ${type === 'transfer' ? `${account?.name} to ${toAccount?.name}` : draft.note || category?.name}`,
+        coin: type,
       });
       closeEntry();
     }
@@ -223,12 +229,22 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
   }));
 
   const amountColor = type === 'in' ? 'text-in' : type === 'out' ? 'text-out' : 'text-transfer';
+  // Show exactly what was typed ("12." and "12.5" too); a sum shows its result.
+  const typed = (() => {
+    if (hasOperator(expr)) return fmt.num(amountMinor);
+    const [whole, decimals] = expr.split('.');
+    return fmt.num(Number(whole || 0) * 100) + (decimals === undefined ? '' : `.${decimals}`);
+  })();
+  const openDatePicker = () => {
+    if (dateRef.current?.showPicker) dateRef.current.showPicker();
+    else dateRef.current?.focus();
+  };
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="relative flex min-h-full flex-col">
       {/* Header */}
-      <div className="flex items-center gap-2 pb-3">
-        <h2 className="flex-1 font-serif text-[22px] font-semibold text-text">{editing ? 'Edit entry' : 'New entry'}</h2>
+      <div className="flex items-center gap-2 pb-3 pt-1 short:absolute short:right-0 short:top-1 short:z-10 short:p-0">
+        <h2 className="flex-1 font-serif text-[23px] font-semibold text-text short:sr-only">{editing ? 'Edit entry' : 'New entry'}</h2>
         <AnimatePresence>
           {savedCount > 0 && (
             <motion.span
@@ -236,16 +252,16 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center gap-1 rounded-full bg-in-soft px-2.5 py-1 text-[12.5px] font-semibold text-in"
+              className="flex items-center gap-1 rounded-full bg-in-soft px-3 py-1.5 text-[13px] font-semibold text-in short:hidden"
               role="status"
             >
-              <CheckCircle size={14} weight="fill" aria-hidden /> {savedCount} saved
+              <CheckCircle size={15} weight="fill" aria-hidden /> {savedCount} saved
             </motion.span>
           )}
         </AnimatePresence>
         {editing && (
-          <IconButton label="Delete entry" onClick={remove} className="text-out hover:bg-out-soft hover:text-out">
-            <Trash size={20} weight="duotone" />
+          <IconButton label="Delete entry" onClick={remove} className="!text-out hover:bg-out-soft">
+            <Trash size={21} weight="duotone" />
           </IconButton>
         )}
         <IconButton label="Close" onClick={closeEntry} className="bg-surface-2">
@@ -255,12 +271,13 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
 
       <Segmented<EntryType>
         label="Entry type"
+        className={editing ? 'short:mr-[104px]' : 'short:mr-14'}
         value={type}
         onChange={changeType}
         options={[
-          { value: 'in', label: 'Money In', tone: 'in' },
-          { value: 'out', label: 'Money Out', tone: 'out' },
-          { value: 'transfer', label: 'Transfer', tone: 'transfer' },
+          { value: 'in', label: <TypeLabel icon={ArrowDownLeft} text="Money in" />, tone: 'in' },
+          { value: 'out', label: <TypeLabel icon={ArrowUpRight} text="Money out" />, tone: 'out' },
+          { value: 'transfer', label: <TypeLabel icon={ArrowsLeftRight} text="Transfer" />, tone: 'transfer' },
         ]}
       />
 
@@ -268,86 +285,34 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
       <button
         type="button"
         onClick={() => setPanel('pad')}
-        className={`mt-4 flex flex-col items-center rounded-3xl px-4 py-4 transition-colors ${panel === 'pad' ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
+        className="@container mt-1 flex flex-col items-center px-2 pb-4 pt-1 short:mt-0 short:pb-2 short:[--amount:36px]"
         aria-label={`Amount ${amountMinor ? fmt.money(amountMinor) : 'empty'}. Tap to edit.`}
       >
-        <span className="h-5 text-[13px] text-text-3 tnum">{hasOperator(expr) ? expr : ' '}</span>
-        <span className={`flex items-baseline gap-2 font-semibold tracking-[-0.02em] ${amountColor}`}>
-          <span className="text-[20px] opacity-80">{fmt.symbol}</span>
-          <span className="tnum text-[44px] leading-none">{amountMinor ? fmt.num(amountMinor) : '0'}</span>
-          {panel === 'pad' && <span className="ml-0.5 h-9 w-[2px] animate-pulse self-center rounded bg-current opacity-60" aria-hidden />}
-        </span>
+        <span className={`tnum h-[22px] text-[15px] text-text-3 ${hasOperator(expr) ? '' : 'short:hidden'}`}>{hasOperator(expr) ? expr : ' '}</span>
+        <TypedAmount text={typed} symbol={fmt.symbol} empty={!expr} caret={panel === 'pad'} className={`transition-colors duration-300 ${amountColor}`} />
       </button>
 
-      {/* Fields */}
-      <div className="mt-3 overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
-        <FieldRow label="Date" onClick={() => (dateRef.current?.showPicker ? dateRef.current.showPicker() : dateRef.current?.focus())}>
-          <span className="flex items-center gap-2 text-text">
-            <CalendarBlank size={18} className="text-text-3" aria-hidden />
-            <span className="text-[15px]">{friendlyDateTime(date)}</span>
+      {/* Where it goes */}
+      {type === 'transfer' ? (
+        <div className="relative grid grid-cols-2 gap-2">
+          <PickTile label="From" name={account?.name} icon={account?.icon} color={account?.color} active={panel === 'account'} onClick={() => setPanel('account')} />
+          <PickTile label="To" name={toAccount?.name} icon={toAccount?.icon} color={toAccount?.color} active={panel === 'toAccount'} onClick={() => setPanel('toAccount')} />
+          <span className="pointer-events-none absolute left-1/2 top-1/2 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[var(--sheet)] text-transfer hairline" aria-hidden>
+            <ArrowRight size={14} weight="bold" />
           </span>
-          <input
-            ref={dateRef}
-            type="datetime-local"
-            aria-label="Date and time"
-            value={toInputDateTime(date)}
-            onChange={(e) => {
-              const t = fromInputDateTime(e.target.value);
-              if (t) {
-                setDate(t);
-                setDateTouched(true);
-              }
-            }}
-            className="pointer-events-none absolute inset-0 opacity-0"
-            tabIndex={-1}
-          />
-        </FieldRow>
-        <div className="flex gap-1.5 px-4 pb-3">
-          {[
-            ['Now', 0],
-            ['Yesterday', -1],
-            ['2 days ago', -2],
-          ].map(([label, d]) => (
-            <button
-              key={label as string}
-              type="button"
-              onClick={() => {
-                const base = new Date();
-                const t = d === 0 ? base.getTime() : addDays(new Date(base.getFullYear(), base.getMonth(), base.getDate(), 20, 0), d as number).getTime();
-                setDate(t);
-                setDateTouched(d !== 0);
-              }}
-              className="h-8 rounded-full bg-surface-2 px-3 text-[12.5px] font-medium text-text-2 hover:text-text"
-            >
-              {label}
-            </button>
-          ))}
         </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <PickTile label="Category" name={category?.name} icon={category?.icon} color={category?.color} active={panel === 'category'} onClick={() => setPanel('category')} />
+          <PickTile label="Account" name={account?.name} icon={account?.icon} color={account?.color} active={panel === 'account'} onClick={() => setPanel('account')} />
+        </div>
+      )}
 
-        {type === 'transfer' ? (
-          <>
-            <FieldRow label="From" active={panel === 'account'} onClick={() => setPanel('account')}>
-              {account ? <Chip icon={account.icon} color={account.color} label={account.name} /> : <Placeholder>Choose account</Placeholder>}
-            </FieldRow>
-            <FieldRow label="To" active={panel === 'toAccount'} onClick={() => setPanel('toAccount')}>
-              {toAccount ? <Chip icon={toAccount.icon} color={toAccount.color} label={toAccount.name} /> : <Placeholder>Choose account</Placeholder>}
-            </FieldRow>
-          </>
-        ) : (
-          <>
-            <FieldRow label="Category" active={panel === 'category'} onClick={() => setPanel('category')}>
-              {category ? <Chip icon={category.icon} color={category.color} label={category.name} /> : <Placeholder>Choose category</Placeholder>}
-            </FieldRow>
-            <FieldRow label="Account" active={panel === 'account'} onClick={() => setPanel('account')}>
-              {account ? <Chip icon={account.icon} color={account.color} label={account.name} /> : <Placeholder>Choose account</Placeholder>}
-            </FieldRow>
-          </>
-        )}
-
-        <div className="relative border-t border-border px-4 py-1.5">
+      <div className="mt-2 overflow-hidden rounded-[20px] bg-surface hairline">
+        <div className="relative px-4 py-1">
           <label className="flex min-h-[48px] items-center gap-3">
-            <span className="w-[72px] shrink-0 text-[13px] font-medium text-text-3">Note</span>
-            <NotePencil size={18} className="shrink-0 text-text-3" aria-hidden />
+            <NotePencil size={20} className="shrink-0 text-text-3" aria-hidden />
+            <span className="sr-only">Note</span>
             <input
               ref={noteRef}
               value={note}
@@ -363,7 +328,7 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
                   noteRef.current?.blur();
                 }
               }}
-              placeholder="e.g. Chicken, Milk payment"
+              placeholder="Note, e.g. Chicken or Milk payment"
               maxLength={120}
               autoComplete="off"
               className="h-11 min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none placeholder:text-text-3"
@@ -390,11 +355,11 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
                         aria-selected={false}
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => pickSuggestion(s)}
-                        className="flex min-h-[48px] w-full items-center gap-3 px-3 text-left hover:bg-surface-3"
+                        className="flex min-h-[50px] w-full items-center gap-3 px-3 text-left hover:bg-surface-3"
                       >
-                        {c ? <TintIcon icon={c.icon} color={c.color} size={30} /> : <TintIcon icon="transfer" color="#7C9CF2" size={30} />}
-                        <span className="flex-1 truncate text-[14.5px] text-text">{s.note}</span>
-                        <span className="truncate text-[12px] text-text-3">
+                        {c ? <TintIcon icon={c.icon} color={c.color} size={32} /> : <TintIcon icon="transfer" color="#7C9CF2" size={32} />}
+                        <span className="flex-1 truncate text-[15px] text-text">{s.note}</span>
+                        <span className="truncate text-[13px] text-text-3">
                           {c?.name}
                           {a ? ` · ${a.name}` : ''}
                         </span>
@@ -407,12 +372,57 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
           </AnimatePresence>
         </div>
 
+        <div className="relative border-t border-border">
+          <button type="button" onClick={openDatePicker} className="flex min-h-[48px] w-full items-center gap-3 px-4 text-left hover:bg-surface-2">
+            <CalendarBlank size={20} className="shrink-0 text-text-3" aria-hidden />
+            <span className="sr-only">Date: </span>
+            <span className="flex-1 text-[15.5px] text-text">{friendlyDateTime(date)}</span>
+            <CaretDown size={14} className="text-text-3" aria-hidden />
+          </button>
+          <input
+            ref={dateRef}
+            type="datetime-local"
+            aria-label="Date and time"
+            value={toInputDateTime(date)}
+            onChange={(e) => {
+              const t = fromInputDateTime(e.target.value);
+              if (t) {
+                setDate(t);
+                setDateTouched(true);
+              }
+            }}
+            className="pointer-events-none absolute inset-0 opacity-0"
+            tabIndex={-1}
+          />
+          <div className="flex gap-2 px-4 pb-3 pt-0.5">
+            {[
+              ['Now', 0],
+              ['Yesterday', -1],
+              ['2 days ago', -2],
+            ].map(([label, d]) => (
+              <button
+                key={label as string}
+                type="button"
+                onClick={() => {
+                  const base = new Date();
+                  const t = d === 0 ? base.getTime() : addDays(new Date(base.getFullYear(), base.getMonth(), base.getDate(), 20, 0), d as number).getTime();
+                  setDate(t);
+                  setDateTouched(d !== 0);
+                }}
+                className="hit relative h-9 rounded-full bg-surface-2 px-3.5 text-[13.5px] font-medium text-text-2 hairline hover:text-text"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {editing && (
           <div className="flex items-center gap-3 border-t border-border px-4 py-3">
-            <SealCheck size={20} weight="duotone" className="text-in" aria-hidden />
+            <SealCheck size={22} weight="duotone" className="shrink-0 text-in" aria-hidden />
             <span className="flex-1">
               <span className="block text-[15px] text-text">Verified with statement</span>
-              <span className="block text-[12.5px] text-text-3">Tick when this entry matches your bank statement</span>
+              <span className="block text-[13px] text-text-3">Tick when this entry matches your bank statement</span>
             </span>
             <Switch checked={verified} onChange={setVerified} label="Verified with statement" />
           </div>
@@ -426,7 +436,7 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
             initial={{ opacity: 0, x: -6 }}
             animate={{ opacity: 1, x: [0, -6, 6, -3, 0] }}
             exit={{ opacity: 0 }}
-            className="mt-3 rounded-xl bg-out-soft px-3.5 py-2.5 text-[13.5px] font-medium text-out"
+            className="mt-3 rounded-2xl bg-out-soft px-4 py-3 text-[14px] font-medium text-out"
           >
             {error}
           </motion.p>
@@ -434,7 +444,7 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
       </AnimatePresence>
 
       {editing && (
-        <p className="mt-3 px-1 text-[12px] text-text-3">
+        <p className="mt-3 px-1 text-[13px] text-text-3">
           Added {friendlyDateTime(editing.createdAt)}
           {editing.updatedAt > editing.createdAt + 1000 ? ` · edited ${friendlyDateTime(editing.updatedAt)}` : ''}
           {editing.importKey ? ' · imported' : ''}
@@ -444,17 +454,17 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
       <div className="flex-1" />
 
       {/* Bottom panel: keypad / pickers / actions */}
-      <div className="sticky bottom-0 -mx-5 mt-4 border-t border-border bg-[var(--glass)] px-5 pb-1 pt-3 backdrop-blur-xl">
+      <div className="sticky bottom-0 -mx-[19px] mt-4 border-t border-border bg-[var(--sheet)] px-[19px] pb-1 pt-3">
         <AnimatePresence mode="wait" initial={false}>
           {panel === 'pad' && (
-            <motion.div key="pad" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.16 }}>
-              <NumberPad onKey={onKey} doneLabel={type === 'transfer' ? 'Next' : 'Next'} />
+            <motion.div key="pad" {...slide}>
+              <NumberPad onKey={onKey} doneLabel="Next" />
             </motion.div>
           )}
           {panel === 'category' && (
-            <motion.div key="cat" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.16 }}>
+            <motion.div key="cat" {...slide}>
               <PickerGrid
-                title={type === 'in' ? 'Money in category' : 'Money out category'}
+                title={type === 'in' ? 'Where did it come from?' : 'What was it for?'}
                 items={categories.map((c) => ({ id: c.id, label: c.name, icon: c.icon, color: c.color }))}
                 selectedId={categoryId}
                 onPick={(id) => {
@@ -469,9 +479,9 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
             </motion.div>
           )}
           {(panel === 'account' || panel === 'toAccount') && (
-            <motion.div key={panel} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.16 }}>
+            <motion.div key={panel} {...slide}>
               <PickerGrid
-                title={panel === 'toAccount' ? 'Transfer to' : type === 'transfer' ? 'Transfer from' : 'Account'}
+                title={panel === 'toAccount' ? 'Transfer to' : type === 'transfer' ? 'Transfer from' : 'Which account?'}
                 items={accountItems}
                 selectedId={panel === 'toAccount' ? toAccountId : accountId}
                 onPick={(id) => {
@@ -488,7 +498,7 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
             </motion.div>
           )}
           {panel === null && (
-            <motion.div key="actions" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.16 }} className="flex gap-2.5">
+            <motion.div key="actions" {...slide} className="flex gap-2.5">
               {editing ? (
                 <Button variant="gold" size="lg" block onClick={() => void save(false)}>
                   Save changes
@@ -498,8 +508,9 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
                   <Button variant="gold" size="lg" block onClick={() => void save(false)}>
                     Save
                   </Button>
-                  <Button variant="outline" size="lg" className="shrink-0" onClick={() => void save(true)} aria-label="Save and add another" icon={<ArrowRight size={18} weight="bold" aria-hidden />}>
+                  <Button variant="outline" size="lg" className="shrink-0" onClick={() => void save(true)} aria-label="Save and add another">
                     Save &amp; next
+                    <ArrowRight size={18} weight="bold" aria-hidden />
                   </Button>
                 </>
               )}
@@ -507,7 +518,7 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
           )}
         </AnimatePresence>
         {panel !== null && panel !== 'pad' && (
-          <button type="button" onClick={() => setPanel(null)} className="mt-2 h-10 w-full rounded-xl text-[13.5px] font-medium text-text-3 hover:text-text">
+          <button type="button" onClick={() => setPanel(null)} className="mt-1 h-11 w-full rounded-xl text-[14px] font-medium text-text-3 hover:text-text">
             Hide
           </button>
         )}
@@ -516,30 +527,32 @@ function EntryForm({ request }: { request: EntrySheetRequest }) {
   );
 }
 
-function FieldRow({ label, children, onClick, active }: { label: string; children: ReactNode; onClick: () => void; active?: boolean }) {
+function TypeLabel({ icon: I, text }: { icon: typeof ArrowRight; text: string }) {
   return (
-    <button
+    <>
+      <I size={15} weight="bold" className="max-[359px]:hidden" aria-hidden />
+      {text}
+    </>
+  );
+}
+
+/** Shows the chosen category or account; tapping it opens the grid to change it. */
+function PickTile({ label, name, icon, color, active, onClick }: { label: string; name?: string; icon?: string; color?: string; active: boolean; onClick: () => void }) {
+  return (
+    <motion.button
       type="button"
+      whileTap={{ scale: 0.97 }}
       onClick={onClick}
-      className={`relative flex min-h-[56px] w-full items-center gap-3 border-t border-border px-4 text-left transition-colors first:border-t-0 ${
-        active ? 'bg-gold-soft' : 'hover:bg-surface-2'
+      aria-expanded={active}
+      className={`flex min-h-[66px] min-w-0 items-center gap-2.5 rounded-[20px] px-3 text-left transition-[background-color,box-shadow] duration-200 ${
+        active ? 'bg-gold-soft shadow-[inset_0_0_0_1.5px_var(--gold)]' : 'bg-surface hairline hover:bg-surface-2'
       }`}
     >
-      <span className="w-[72px] shrink-0 text-[13px] font-medium text-text-3">{label}</span>
-      <span className="min-w-0 flex-1">{children}</span>
-    </button>
+      {name && icon && color ? <TintIcon icon={icon} color={color} size={38} /> : <span className="size-[38px] shrink-0 rounded-[13px] border-[1.5px] border-dashed border-border-strong" aria-hidden />}
+      <span className="min-w-0 flex-1">
+        <span className={`block text-[13px] ${active ? 'text-text-2' : 'text-text-3'}`}>{label}</span>
+        <span className={`block truncate text-[15px] font-semibold ${name ? 'text-text' : 'text-gold'}`}>{name ?? 'Choose'}</span>
+      </span>
+    </motion.button>
   );
-}
-
-function Chip({ icon, color, label }: { icon: string; color: string; label: string }) {
-  return (
-    <span className="flex items-center gap-2.5">
-      <TintIcon icon={icon} color={color} size={30} />
-      <span className="truncate text-[15px] font-medium text-text">{label}</span>
-    </span>
-  );
-}
-
-function Placeholder({ children }: { children: ReactNode }) {
-  return <span className="text-[15px] text-text-3">{children}</span>;
 }

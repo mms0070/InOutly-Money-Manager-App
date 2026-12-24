@@ -6,6 +6,7 @@ import { Button, IconButton } from '../components/ui/Button';
 import { Field } from '../components/ui/Controls';
 import { Segmented } from '../components/ui/Segmented';
 import { Sheet } from '../components/ui/Sheet';
+import { ColorPicker } from '../components/ui/ColorPicker';
 import { TintIcon } from '../components/ui/Money';
 import { useData } from '../state/data';
 import { useUI } from '../state/ui';
@@ -61,14 +62,14 @@ export function CategoriesScreen() {
             { value: 'in', label: 'Money in', tone: 'in' },
           ]}
         />
-        <div className="mt-4 divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+        <div className="mt-4 divide-y divide-[var(--border)] card overflow-hidden">
           {list.map((c, i) => (
             <motion.div key={c.id} layout initial={{ opacity: 0 }} animate={{ opacity: c.archived ? 0.55 : 1 }} className="flex items-center gap-1 pr-2">
               <button type="button" onClick={() => setEditing(c)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-surface-2">
                 <TintIcon icon={c.icon} color={c.color} size={38} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium text-text">{c.name}</span>
-                  <span className="block text-[12.5px] text-text-3">
+                  <span className="block text-[13px] text-text-3">
                     {counts.get(c.id) ?? 0} entries{c.archived ? ' · archived' : ''}
                   </span>
                 </span>
@@ -129,7 +130,7 @@ function CategoryForm({ value, type, onDone }: { value: Category | 'new'; type: 
       </div>
       <div>
         <p className="mb-1.5 text-[13px] font-medium text-text-2">Icon</p>
-        <div className="grid max-h-[176px] grid-cols-7 gap-1.5 overflow-y-auto rounded-2xl bg-surface-2 p-2">
+        <div className="grid max-h-[206px] grid-cols-6 gap-1 overflow-y-auto rounded-2xl bg-surface-2 p-2">
           {CATEGORY_ICON_KEYS.map((k) => (
             <button
               key={k}
@@ -147,14 +148,7 @@ function CategoryForm({ value, type, onDone }: { value: Category | 'new'; type: 
           ))}
         </div>
       </div>
-      <div>
-        <p className="mb-1.5 text-[13px] font-medium text-text-2">Colour</p>
-        <div className="flex flex-wrap gap-2">
-          {PALETTE.map((c) => (
-            <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={c === color} onClick={() => setColor(c)} className={`size-10 rounded-full ${c === color ? 'scale-110 ring-2 ring-[var(--text)] ring-offset-2 ring-offset-[var(--surface)]' : ''}`} style={{ backgroundColor: c }} />
-          ))}
-        </div>
-      </div>
+      <ColorPicker value={color} onChange={setColor} />
       <Button variant="gold" size="lg" block onClick={() => void submit()}>
         {isNew ? 'Add category' : 'Save'}
       </Button>

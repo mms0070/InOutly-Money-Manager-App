@@ -163,7 +163,7 @@ export function DriveScreen() {
                 {(st.account ?? 'G').charAt(0).toUpperCase()}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-text-3">Backing up to</span>
+                <span className="block text-[13.5px] text-text-3">Backing up to</span>
                 <span className="block truncate text-[14.5px] font-semibold text-text">{st.account ?? 'Your Google account'}</span>
               </span>
               <ShieldCheck size={20} weight="duotone" className="shrink-0 text-in" aria-label="Private app folder" />
@@ -174,11 +174,11 @@ export function DriveScreen() {
         {/* Last backup */}
         <section className="mt-4 rounded-[var(--radius-card)] bg-surface p-4 hairline">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-text-3">Last backup</p>
-            {st.last && <span className="text-[12.5px] font-semibold text-in">{timeAgo(st.last.at, st.now)}</span>}
+            <p className="text-[13.5px] text-text-3">Last backup</p>
+            {st.last && <span className="text-[13px] font-semibold text-in">{timeAgo(st.last.at, st.now)}</span>}
           </div>
           <p className="mt-1.5 font-serif text-[20px] font-semibold text-text">{st.last ? format(st.last.at, 'EEE, d MMM yyyy · h:mm a') : 'No backup yet'}</p>
-          <p className="mt-0.5 text-[12.5px] text-text-3">
+          <p className="mt-0.5 text-[13px] text-text-3">
             {st.last
               ? [st.last.trigger === 'manual' ? 'Backed up by you' : 'Automatic backup', kb(st.last.size)].filter(Boolean).join(' · ')
               : st.connected
@@ -186,7 +186,7 @@ export function DriveScreen() {
                 : 'Connect your Google account to start.'}
           </p>
           {st.failure && (
-            <p className="mt-3 flex gap-2 rounded-xl bg-out-soft px-3 py-2.5 text-[12.5px] leading-relaxed text-text-2">
+            <p className="mt-3 flex gap-2 rounded-xl bg-out-soft px-3 py-2.5 text-[13px] leading-relaxed text-text-2">
               <Warning size={18} weight="fill" className="mt-0.5 shrink-0 text-out" aria-hidden />
               <span>
                 <b className="text-text">Last attempt failed</b> · {friendlyDateTime(st.failure.at)}
@@ -204,11 +204,11 @@ export function DriveScreen() {
         </section>
 
         {/* Automatic backup */}
-        <section className="mt-4 overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+        <section className="mt-4 card overflow-hidden">
           <div className="flex items-center gap-3 px-4 py-3.5">
             <span className="min-w-0 flex-1">
               <span className="block text-[15.5px] font-semibold text-text">Automatic backup</span>
-              <span className="block text-[12.5px] text-text-3">
+              <span className="block text-[13px] text-text-3">
                 {auto ? `${FREQUENCIES.find((f) => f.value === st.schedule)?.label} at ${time12(st.time)}` : 'Off — only when you tap Back up now'}
               </span>
             </span>
@@ -225,11 +225,11 @@ export function DriveScreen() {
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <label className="rounded-2xl bg-surface-2 px-3 pb-1.5 pt-2 hairline">
-                  <span className="block text-[11.5px] font-medium text-text-3">At</span>
+                  <span className="block text-[13px] font-medium text-text-3">At</span>
                   <input type="time" value={st.time} onChange={(e) => set('backupTime', e.target.value)} className="h-8 w-full bg-transparent text-[16px] font-semibold text-text outline-none" />
                 </label>
                 <label className="rounded-2xl bg-surface-2 px-3 pb-1.5 pt-2 hairline">
-                  <span className="block text-[11.5px] font-medium text-text-3">Keep on Drive</span>
+                  <span className="block text-[13px] font-medium text-text-3">Keep on Drive</span>
                   <select value={keep} onChange={(e) => set('backupKeep', Number(e.target.value))} className="h-8 w-full bg-transparent text-[16px] font-semibold text-text outline-none">
                     {[5, 10, 20, 30].map((n) => (
                       <option key={n} value={n}>
@@ -242,7 +242,7 @@ export function DriveScreen() {
               {isNative && (
                 <Checkbox checked={wifiOnly} onChange={(v) => set('backupWifiOnly', v)} title="Only on Wi-Fi" subtitle="Waits for Wi-Fi to save mobile data" />
               )}
-              <p className="mt-3 flex gap-2 text-[12px] leading-relaxed text-text-3">
+              <p className="mt-3 flex gap-2 text-[13px] leading-relaxed text-text-3">
                 <Info size={16} className="mt-px shrink-0" aria-hidden />
                 {isNative
                   ? st.connected
@@ -257,14 +257,14 @@ export function DriveScreen() {
         {/* History */}
         {st.history.length > 0 && (
           <>
-            <p className="mb-2.5 mt-7 px-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-text-3">Recent Drive backups</p>
-            <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+            <p className="mb-2.5 mt-7 px-0.5 font-serif text-[18px] font-semibold text-text">Recent Drive backups</p>
+            <div className="divide-y divide-[var(--border)] card overflow-hidden">
               {st.history.slice(0, 5).map((h) => (
                 <div key={h.id} className="flex items-start gap-3 px-4 py-3">
                   {h.ok ? <CheckCircle size={20} weight="fill" className="mt-0.5 text-in" aria-label="Succeeded" /> : <Warning size={20} weight="fill" className="mt-0.5 text-warn" aria-label="Failed" />}
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] text-text">{friendlyDateTime(h.at)}</span>
-                    <span className="block truncate text-[12.5px] text-text-3">
+                    <span className="block truncate text-[13px] text-text-3">
                       {h.ok ? [h.trigger === 'manual' ? 'By you' : 'Automatic', kb(h.size)].filter(Boolean).join(' · ') : h.message}
                     </span>
                   </span>
@@ -276,7 +276,7 @@ export function DriveScreen() {
       </div>
 
       {/* Actions */}
-      <div className="sticky bottom-0 z-20 border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-5 pb-[max(env(safe-area-inset-bottom),14px)] pt-3 backdrop-blur-xl">
+      <div className="sticky bottom-0 z-20 border-t border-[var(--border)] bg-bg px-5 pb-[max(env(safe-area-inset-bottom),14px)] pt-3">
         {st.connected || !st.configured ? (
           <div className="grid grid-cols-2 gap-2.5">
             <Button variant="solid" size="lg" disabled={!st.configured || !!busy} onClick={() => void openRestore()} icon={<CloudArrowDown size={20} weight="bold" />}>
@@ -291,7 +291,7 @@ export function DriveScreen() {
             <Button variant="gold" size="lg" block disabled={!!busy} onClick={() => void connect()} icon={<GoogleLogo size={20} weight="bold" />}>
               {busy === 'connect' ? 'Connecting…' : 'Connect Google account'}
             </Button>
-            <p className="mt-2 text-center text-[11.5px] leading-snug text-text-3">InOutly only gets its own private folder in your Drive.</p>
+            <p className="mt-2 text-center text-[13px] leading-snug text-text-3">InOutly only gets its own private folder in your Drive.</p>
           </>
         )}
       </div>
@@ -300,7 +300,7 @@ export function DriveScreen() {
         {driveFiles?.length === 0 ? (
           <p className="py-8 text-center text-[14px] text-text-3">No backups found on Google Drive yet.</p>
         ) : (
-          <div className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl bg-surface hairline">
+          <div className="divide-y divide-[var(--border)] card overflow-hidden">
             {driveFiles?.map((f) => {
               const at = new Date(f.createdTime).getTime();
               return (
@@ -365,7 +365,7 @@ function Checkbox({ checked, onChange, title, subtitle }: { checked: boolean; on
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-medium text-text">{title}</span>
-        <span className="block text-[12px] text-text-3">{subtitle}</span>
+        <span className="block text-[13px] text-text-3">{subtitle}</span>
       </span>
     </button>
   );

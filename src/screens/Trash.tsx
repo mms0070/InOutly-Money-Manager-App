@@ -46,7 +46,7 @@ export function TrashScreen() {
         {trash.length === 0 ? (
           <EmptyState icon={<TrashIcon size={30} weight="duotone" />} title="Trash is empty" body="Deleted entries wait here so you can restore them." />
         ) : (
-          <div className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+          <div className="divide-y divide-[var(--border)] card overflow-hidden">
             <AnimatePresence initial={false}>
               {trash.map((e) => {
                 const c = e.categoryId ? categoryById.get(e.categoryId) : undefined;
@@ -55,7 +55,7 @@ export function TrashScreen() {
                     <TintIcon icon={e.type === 'transfer' ? 'transfer' : c?.icon ?? 'other'} color={c?.color ?? '#7C9CF2'} size={38} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] text-text">{e.note || c?.name || 'Entry'}</span>
-                      <span className="block text-[12px] text-text-3">
+                      <span className="block text-[13px] text-text-3">
                         {format(e.date, 'd MMM yyyy')} · deleted {friendlyDateTime(e.deletedAt)}
                       </span>
                     </span>

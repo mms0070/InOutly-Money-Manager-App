@@ -83,9 +83,9 @@ export function ImportScreen() {
                 {result.newCategories ? ` · ${result.newCategories} new ${result.newCategories === 1 ? 'category' : 'categories'}` : ''}
               </p>
               <div className="mt-5 rounded-2xl bg-gold-soft px-4 py-3">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-text-3">Your balance now</p>
+                <p className="text-[13.5px] text-text-3">Your balance now</p>
                 <p className="tnum text-[26px] font-semibold text-text">{fmt.money(ledger.totalNow)}</p>
-                <p className="mt-1 text-[12.5px] text-text-3">Compare this with your real balance. If it differs, use Balance Check to find where.</p>
+                <p className="mt-1 text-[13px] text-text-3">Compare this with your real balance. If it differs, use Balance Check to find where.</p>
               </div>
               <Button variant="gold" size="lg" block className="mt-5" icon={<ArrowRight size={18} weight="bold" />} onClick={() => showDay(format(Date.now(), 'yyyy-MM-dd'), null)}>
                 Open the Book
@@ -96,7 +96,7 @@ export function ImportScreen() {
               <ol className="space-y-3 rounded-[var(--radius-card)] bg-surface p-5 text-[14.5px] leading-relaxed text-text-2 hairline">
                 {['In Money Manager open More → Backup → Export data to Excel.', 'Save the file to your phone (or send it to yourself).', 'Tap the button below and choose that file. You will see a preview before anything is saved.'].map((t, i) => (
                   <li key={i} className="flex gap-3">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gold-soft text-[13px] font-bold text-gold">{i + 1}</span>
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-gold-soft text-[14px] font-bold text-gold-strong">{i + 1}</span>
                     <span>{t}</span>
                   </li>
                 ))}
@@ -132,7 +132,7 @@ export function ImportScreen() {
                           <span className="tnum font-semibold">{fmt.money(a.opening)}</span>
                         </p>
                       ))}
-                    <p className="mt-2 text-[12.5px] leading-relaxed text-text-3">Your "Opening Balance" entry becomes the account's starting balance instead of income.</p>
+                    <p className="mt-2 text-[13px] leading-relaxed text-text-3">Your "Opening Balance" entry becomes the account's starting balance instead of income.</p>
                   </div>
                 </>
               )}
@@ -156,7 +156,7 @@ export function ImportScreen() {
                           />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[14px] font-medium text-text">{r.note}</span>
-                            <span className="block text-[12px] text-text-3">
+                            <span className="block text-[13px] text-text-3">
                               {format(r.date, 'd MMM yyyy')} · {r.reason}
                             </span>
                           </span>
@@ -180,7 +180,7 @@ export function ImportScreen() {
                 ))}
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {plan.categories.map((c) => (
-                    <span key={c.key} className="flex items-center gap-1.5 rounded-full bg-surface-2 py-1 pl-1 pr-2.5 text-[12.5px] text-text-2">
+                    <span key={c.key} className="flex items-center gap-1.5 rounded-full bg-surface-2 py-1 pl-1 pr-2.5 text-[13px] text-text-2">
                       <TintIcon icon={c.icon} color={c.type === 'in' ? '#4CC38A' : '#F08A6B'} size={22} />
                       {c.name}
                       {!c.targetId && <span className="font-semibold text-gold">new</span>}
@@ -188,7 +188,7 @@ export function ImportScreen() {
                   ))}
                 </div>
                 {plan.hasTransfers && (
-                  <p className="mt-3 flex gap-2 text-[12.5px] text-text-3">
+                  <p className="mt-3 flex gap-2 text-[13px] text-text-3">
                     <Info size={16} className="shrink-0" aria-hidden /> Transfers were found — please review them in the Book after importing.
                   </p>
                 )}
@@ -224,7 +224,7 @@ export function ImportScreen() {
 function Mini({ label, value, tone }: { label: string; value: string; tone?: 'in' | 'out' }) {
   return (
     <div className="rounded-2xl bg-surface-2 px-3 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-text-3">{label}</p>
+      <p className="text-[13.5px] text-text-3">{label}</p>
       <p className={`tnum text-[16px] font-semibold ${tone === 'in' ? 'text-in' : tone === 'out' ? 'text-out' : 'text-text'}`}>{value}</p>
     </div>
   );

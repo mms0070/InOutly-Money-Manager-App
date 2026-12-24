@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpenText, CaretDown, CaretLeft, CaretRight, MagnifyingGlass, Plus } from '@phosphor-icons/react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { TopBar } from '../components/layout/TopBar';
 import { IconButton, Button } from '../components/ui/Button';
 import { Segmented } from '../components/ui/Segmented';
@@ -13,9 +13,11 @@ import { useUI, type BookView } from '../state/ui';
 import { useData } from '../state/data';
 import { useFmt, useSetting } from '../state/settings';
 import { db } from '../db/db';
-import { dayKey, groupDays, summarize } from '../lib/ledger';
+import type { Checkpoint } from '../db/types';
+import { dayKey, groupDays, summarize, type AccountScope, type DayGroup } from '../lib/ledger';
 import { endOfMonth, format, monthLabel, startOfMonth, weeksOfMonth, isToday } from '../lib/dates';
 import { spring } from '../lib/motion';
+import { SlideSwap } from '../components/ui/SlideSwap';
 
 export function BookScreen() {
   const view = useUI((s) => s.bookView);
@@ -23,17 +25,16 @@ export function BookScreen() {
   const push = useUI((s) => s.push);
 
   return (
-    <div className="pb-32">
+    <div className="pb-36">
       <TopBar
         title="Book"
-        eyebrow="Day book"
         actions={
           <IconButton label="Search entries" onClick={() => push({ name: 'search' })}>
             <MagnifyingGlass size={22} weight="bold" />
           </IconButton>
         }
       />
-      <div className="space-y-3 px-5">
+      <div className="space-y-3 px-5 pt-1">
         <Segmented<BookView>
           label="Book view"
           value={view}
@@ -66,11 +67,9 @@ function MonthSwitcher() {
       <IconButton label="Previous month" onClick={() => shift(-1)}>
         <CaretLeft size={20} weight="bold" />
       </IconButton>
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.p key={month} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="font-serif text-[19px] font-semibold text-text">
-          {monthLabel(month)}
-        </motion.p>
-      </AnimatePresence>
+      <SlideSwap id={month}>
+        <h2 className="font-serif text-[20px] font-semibold text-text">{monthLabel(month)}</h2>
+      </SlideSwap>
       <IconButton label="Next month" onClick={() => shift(1)} disabled={isCurrent} className="disabled:opacity-30">
         <CaretRight size={20} weight="bold" />
       </IconButton>
@@ -95,13 +94,9 @@ function DailyView() {
   const { ledger } = useData();
   const month = useUI((s) => s.bookMonth);
   const scope = useUI((s) => s.scope);
-  const focusDay = useUI((s) => s.focusDay);
-  const clearFocusDay = useUI((s) => s.clearFocusDay);
   const openEntry = useUI((s) => s.openEntry);
   const summary = useMonthSummary();
   const checkpoints = useCheckpoints();
-  const refs = useRef(new Map<string, HTMLDivElement>());
-  const [flash, setFlash] = useState<string | null>(null);
 
   const days = useMemo(() => groupDays(ledger, month, endOfMonth(month).getTime(), scope), [ledger, month, scope]);
   const cpsByDay = useMemo(() => {
@@ -114,23 +109,11 @@ function DailyView() {
     return m;
   }, [checkpoints, scope]);
 
-  useEffect(() => {
-    if (!focusDay) return;
-    const el = refs.current.get(focusDay);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setFlash(focusDay);
-      const t = window.setTimeout(() => setFlash(null), 1600);
-      clearFocusDay();
-      return () => window.clearTimeout(t);
-    }
-  }, [focusDay, days, clearFocusDay]);
-
   return (
     <div className="space-y-3 px-5 pt-3">
       <MonthSwitcher />
       <SummaryBar inAmt={summary.in} outAmt={summary.out} balance={summary.closing} balanceLabel="Closing" />
-      {days.length === 0 ? (
+      {days.length === 0 && (
         <EmptyState
           icon={<BookOpenText size={30} weight="duotone" />}
           title={`No entries in ${format(month, 'MMMM')}`}
@@ -141,26 +124,62 @@ function DailyView() {
             </Button>
           }
         />
-      ) : (
-        days.map((g) => (
-          <DayBlock
-            key={g.key}
-            ref={(el) => {
-              if (el) refs.current.set(g.key, el);
-              else refs.current.delete(g.key);
-            }}
-            group={g}
-            scope={scope}
-            checkpoints={cpsByDay.get(g.key)}
-            highlight={flash === g.key}
-          />
-        ))
       )}
+      <DayList key={`${month} ${scope}`} days={days} scope={scope} checkpoints={cpsByDay} />
+    </div>
+  );
+}
+
+/** Enough days to fill the tallest screen. */
+function firstDays(days: DayGroup[]): DayGroup[] {
+  let rows = 0;
+  const n = days.findIndex((d) => (rows += d.rows.length) >= 12);
+  return n < 0 ? days : days.slice(0, n + 1);
+}
+
+/** The days of a month. The first few appear at once and the rest right behind them, so a busy month opens without a pause. */
+function DayList({ days, scope, checkpoints }: { days: DayGroup[]; scope: AccountScope; checkpoints: Map<string, Checkpoint[]> }) {
+  const focusDay = useUI((s) => s.focusDay);
+  const clearFocusDay = useUI((s) => s.clearFocusDay);
+  const [start] = useState(() => firstDays(days));
+  const shown = useDeferredValue(days, start);
+  const list = useRef<HTMLDivElement>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focusDay) return;
+    const el = list.current?.querySelector(`[data-day="${focusDay}"]`);
+    if (!el) {
+      // Still on its way, unless the list is complete: then that day has no entries, so show the top of the month.
+      if (shown === days) {
+        window.scrollTo({ top: 0 });
+        clearFocusDay();
+      }
+      return;
+    }
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setFlash(focusDay);
+    clearFocusDay();
+  }, [focusDay, shown, days, clearFocusDay]);
+
+  useEffect(() => {
+    if (!flash) return;
+    const t = window.setTimeout(() => setFlash(null), 1600);
+    return () => window.clearTimeout(t);
+  }, [flash]);
+
+  return (
+    <div ref={list} className="space-y-3">
+      {shown.map((g, i) => (
+        <DayBlock key={g.key} index={i} group={g} scope={scope} checkpoints={checkpoints.get(g.key)} highlight={flash === g.key} />
+      ))}
     </div>
   );
 }
 
 /* ------------------------------- Calendar ----------------------------- */
+
+const isWeekend = (weekday: number) => weekday === 0 || weekday === 6;
 
 function CalendarView() {
   const { ledger } = useData();
@@ -187,20 +206,22 @@ function CalendarView() {
   while (cells.length % 7) cells.push(null);
   const weekdayLabels = Array.from({ length: 7 }, (_, i) => format(new Date(2023, 0, 1 + ((weekStartsOn + i) % 7)), 'EEEEE'));
   const sel = selected ? byKey.get(selected) : undefined;
+  // Whole rupees are enough in the small cells; the day below shows exact figures.
+  const short = (minor: number) => fmt.compact(Math.round(minor / 100) * 100);
 
   return (
     <div className="space-y-3 px-5 pt-3">
       <MonthSwitcher />
       <SummaryBar inAmt={summary.in} outAmt={summary.out} balance={summary.closing} balanceLabel="Closing" />
-      <div className="rounded-[var(--radius-card)] bg-surface p-2 hairline">
+      <div className="card overflow-hidden p-2.5">
         <div className="grid grid-cols-7 pb-1">
           {weekdayLabels.map((w, i) => (
-            <span key={i} className="py-1.5 text-center text-[11px] font-semibold text-text-3" aria-hidden>
+            <span key={i} className={`py-1.5 text-center text-[12.5px] font-semibold ${isWeekend((weekStartsOn + i) % 7) ? 'text-gold' : 'text-text-3'}`} aria-hidden>
               {w}
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1" role="grid" aria-label={`Calendar for ${monthLabel(month)}`}>
+        <SlideSwap id={month} className="grid grid-cols-7 gap-1">
           {cells.map((d, i) => {
             if (!d) return <span key={i} aria-hidden />;
             const ts = new Date(first.getFullYear(), first.getMonth(), d).getTime();
@@ -216,17 +237,22 @@ function CalendarView() {
                 onClick={() => setSelected(key)}
                 aria-label={`${format(ts, 'd MMMM')}${g ? `, in ${fmt.money(g.in)}, out ${fmt.money(g.out)}` : ', no entries'}`}
                 aria-pressed={active}
-                className={`relative flex min-h-[62px] flex-col items-center rounded-xl px-0.5 pb-1 pt-1.5 transition-colors ${
-                  active ? 'bg-gold-soft shadow-[inset_0_0_0_1.5px_var(--gold)]' : g ? 'bg-surface-2 hover:bg-surface-3' : 'hover:bg-surface-2'
-                }`}
+                className={`relative flex min-h-[64px] flex-col items-center rounded-[14px] px-0.5 pb-1 pt-1.5 transition-colors ${g ? 'bg-surface-2 hover:bg-surface-3' : 'hover:bg-surface-2'}`}
               >
-                <span className={`tnum text-[13px] font-semibold ${today ? 'grid size-6 place-items-center rounded-full bg-gold text-on-gold' : 'text-text'}`}>{d}</span>
-                {g && g.in > 0 && <span className="tnum mt-0.5 w-full truncate text-center text-[10px] font-medium leading-tight text-in">{fmt.compact(g.in)}</span>}
-                {g && g.out > 0 && <span className="tnum w-full truncate text-center text-[10px] font-medium leading-tight text-out">{fmt.compact(g.out)}</span>}
+                {active && <motion.span layoutId="calendar-day" className="absolute inset-0 rounded-[14px] bg-gold-soft shadow-[inset_0_0_0_1.5px_var(--gold)]" transition={spring.pop} aria-hidden />}
+                <span
+                  className={`tnum relative grid size-6 place-items-center rounded-full text-[14px] font-semibold ${
+                    today ? 'gold-fill' : isWeekend(new Date(ts).getDay()) ? 'text-gold' : g ? 'text-text' : 'text-text-3'
+                  }`}
+                >
+                  {d}
+                </span>
+                {g && g.in > 0 && <span className="calendar-sum tnum relative mt-0.5 text-in">{short(g.in)}</span>}
+                {g && g.out > 0 && <span className="calendar-sum tnum relative text-out">{short(g.out)}</span>}
               </motion.button>
             );
           })}
-        </div>
+        </SlideSwap>
       </div>
       <AnimatePresence mode="wait">
         {sel ? (
@@ -235,7 +261,7 @@ function CalendarView() {
           </motion.div>
         ) : (
           selected && (
-            <motion.p key="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-6 text-center text-[14px] text-text-3">
+            <motion.p key="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-6 text-center text-[14.5px] text-text-3">
               No entries on {format(new Date(selected + 'T00:00:00'), 'EEEE, d MMMM')}
             </motion.p>
           )
@@ -255,6 +281,7 @@ function MonthlyView() {
   const weekStartsOn = useSetting('weekStartsOn');
   const [year, setYear] = useState(new Date().getFullYear());
   const [open, setOpen] = useState<number | null>(startOfMonth(Date.now()).getTime());
+  const signed = (minor: number) => `${minor < 0 ? '−' : ''}${fmt.num(minor)}`;
   const firstYear = ledger.rows.length ? new Date(ledger.rows[0].entry.date).getFullYear() : year;
   const now = Date.now();
 
@@ -278,13 +305,15 @@ function MonthlyView() {
         <IconButton label="Previous year" onClick={() => setYear((y) => y - 1)} disabled={year <= firstYear} className="disabled:opacity-30">
           <CaretLeft size={20} weight="bold" />
         </IconButton>
-        <p className="font-serif text-[19px] font-semibold text-text">{year}</p>
+        <SlideSwap id={year}>
+          <h2 className="tnum font-serif text-[20px] font-semibold text-text">{year}</h2>
+        </SlideSwap>
         <IconButton label="Next year" onClick={() => setYear((y) => y + 1)} disabled={year >= new Date().getFullYear()} className="disabled:opacity-30">
           <CaretRight size={20} weight="bold" />
         </IconButton>
       </div>
       <SummaryBar inAmt={yearSummary.in} outAmt={yearSummary.out} balance={yearSummary.closing} balanceLabel="Closing" />
-      <div className="overflow-hidden rounded-[var(--radius-card)] bg-surface hairline">
+      <div className="card overflow-hidden">
         {months.map(({ start, s }, i) => {
           const expanded = open === start;
           const empty = s.count === 0;
@@ -296,17 +325,17 @@ function MonthlyView() {
                 aria-expanded={expanded}
                 className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-surface-2"
               >
-                <span className="w-[54px]">
+                <span className="w-[64px] shrink-0">
                   <span className="block font-serif text-[18px] font-semibold text-text">{format(start, 'MMM')}</span>
-                  <span className="block text-[11.5px] text-text-3">{empty ? 'No entries' : `${s.count} entries`}</span>
+                  <span className="block whitespace-nowrap text-[12.5px] text-text-3">{empty ? 'No entries' : `${s.count} entries`}</span>
                 </span>
-                <span className="flex flex-1 flex-col items-end gap-0.5 text-[13px]">
-                  <span className="tnum text-in">+{fmt.num(s.in)}</span>
-                  <span className="tnum text-out">−{fmt.num(s.out)}</span>
+                <span className="flex flex-1 flex-col items-end gap-0.5 text-[14px] font-medium">
+                  <span className="tnum text-in">{fmt.plus(s.in)}</span>
+                  <span className="tnum text-out">{fmt.minus(s.out)}</span>
                 </span>
-                <span className="flex w-[112px] flex-col items-end">
-                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-text-3">Closing</span>
-                  <span className="tnum truncate text-[14px] font-semibold text-text">{fmt.num(s.closing)}</span>
+                <span className="flex min-w-[96px] flex-col items-end gap-0.5">
+                  <span className="text-[12.5px] text-text-3">Closing</span>
+                  <span className="tnum text-[14.5px] font-semibold text-text">{signed(s.closing)}</span>
                 </span>
                 <motion.span animate={{ rotate: expanded ? 180 : 0 }} className="text-text-3">
                   <CaretDown size={16} aria-hidden />
@@ -327,14 +356,14 @@ function MonthlyView() {
                             onClick={() => showDay(dayKey(Math.min(w.end, now)))}
                             className={`flex w-full items-center gap-3 border-t border-border px-4 py-3 text-left hover:bg-surface-3 ${thisWeek ? 'bg-gold-soft' : ''}`}
                           >
-                            <span className="tnum w-[96px] text-[13px] text-text-2">
-                              {format(w.start, 'dd.MM')} – {format(w.end, 'dd.MM')}
+                            <span className="tnum w-[88px] shrink-0 text-[13.5px] text-text-2">
+                              {format(w.start, format(w.start, 'M') === format(w.end, 'M') ? 'd' : 'd MMM')} – {format(w.end, 'd MMM')}
                             </span>
-                            <span className="flex flex-1 flex-col items-end text-[12.5px]">
-                              <span className="tnum text-in">+{fmt.num(ws.in)}</span>
-                              <span className="tnum text-out">−{fmt.num(ws.out)}</span>
+                            <span className="flex flex-1 flex-col items-end text-[13px]">
+                              <span className="tnum text-in">{fmt.plus(ws.in)}</span>
+                              <span className="tnum text-out">{fmt.minus(ws.out)}</span>
                             </span>
-                            <span className="tnum w-[112px] truncate text-right text-[13px] font-semibold text-text">{fmt.num(ws.closing)}</span>
+                            <span className="tnum min-w-[88px] text-right text-[13.5px] font-semibold text-text">{signed(ws.closing)}</span>
                             <span className="w-4" />
                           </button>
                         );
