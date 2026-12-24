@@ -5,12 +5,13 @@ import { useToasts } from '../../state/toast';
 import { useBackHandler } from '../../state/backStack';
 import { spring, fade, fadeOut } from '../../lib/motion';
 import { Button } from './Button';
+import { MiniCoin } from '../coin/MiniCoin';
 
 /** Snackbars shown above the bottom navigation. Announced politely to screen readers. */
 export function Toaster() {
   const { toasts, dismiss } = useToasts();
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[104px] z-[70] flex flex-col items-center gap-2 px-4">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+106px)] z-[70] flex flex-col items-center gap-2 px-4">
       <AnimatePresence initial={false}>
         {toasts.map((t) => (
           <motion.div
@@ -19,11 +20,15 @@ export function Toaster() {
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1, transition: spring.pop }}
             exit={{ opacity: 0, y: 8, transition: fadeOut }}
-            className="glass pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2 shadow-[var(--shadow)] hairline"
+            className={`toast pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-[20px] py-2.5 pr-2 ${t.coin ? 'pl-2.5' : 'pl-4'}`}
           >
-            {t.tone === 'success' && <CheckCircle size={20} weight="fill" className="shrink-0 text-in" aria-hidden />}
-            {t.tone === 'error' && <WarningCircle size={20} weight="fill" className="shrink-0 text-out" aria-hidden />}
-            <p className="flex-1 py-1 text-[14px] text-text">{t.message}</p>
+            {t.coin && <MiniCoin moment={t.coin} />}
+            {t.tone === 'success' && <CheckCircle size={22} weight="fill" className="shrink-0 text-in" aria-hidden />}
+            {t.tone === 'error' && <WarningCircle size={22} weight="fill" className="shrink-0 text-out" aria-hidden />}
+            <p className="min-w-0 flex-1 py-1 text-[14.5px] font-medium leading-snug text-text">
+              {t.message}
+              {t.detail && <span className="tnum block truncate text-[13px] font-normal text-text-3">{t.detail}</span>}
+            </p>
             {t.action && (
               <button
                 type="button"
@@ -31,7 +36,7 @@ export function Toaster() {
                   t.action!.run();
                   dismiss(t.id);
                 }}
-                className="h-9 rounded-xl px-3 text-[14px] font-semibold text-gold hover:bg-gold-soft"
+                className="h-11 rounded-xl px-4 text-[14.5px] font-semibold text-gold hover:bg-gold-soft"
               >
                 {t.action.label}
               </button>
@@ -90,15 +95,15 @@ export function ConfirmDialog({
             role="alertdialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative w-full max-w-[360px] rounded-[26px] bg-surface p-6 shadow-[var(--shadow)] hairline"
+            className="sheet relative w-full max-w-[360px] rounded-[26px] p-6"
             initial={{ opacity: 0, scale: 0.94, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: spring.pop }}
             exit={{ opacity: 0, scale: 0.97, transition: fadeOut }}
           >
-            <h2 id={titleId} className="font-serif text-[21px] font-semibold text-text">
+            <h2 id={titleId} className="font-serif text-[22px] font-semibold text-text">
               {options.title}
             </h2>
-            {options.body && <div className="mt-2 text-[14.5px] leading-relaxed text-text-2">{options.body}</div>}
+            {options.body && <div className="mt-2 text-[15px] leading-relaxed text-text-2">{options.body}</div>}
             {options.typeToConfirm && (
               <input
                 value={typed}
@@ -109,10 +114,10 @@ export function ConfirmDialog({
               />
             )}
             <div className="mt-6 flex gap-2.5">
-              <Button ref={cancelRef} variant="solid" block onClick={onCancel}>
+              <Button ref={cancelRef} variant="solid" className="flex-1" onClick={onCancel}>
                 Cancel
               </Button>
-              <Button variant={options.danger ? 'danger' : 'gold'} block disabled={blocked} onClick={onConfirm}>
+              <Button variant={options.danger ? 'danger' : 'gold'} className="flex-[1.5] min-[360px]:whitespace-nowrap" disabled={blocked} onClick={onConfirm}>
                 {options.confirmLabel}
               </Button>
             </div>

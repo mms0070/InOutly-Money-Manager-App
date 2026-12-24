@@ -1,8 +1,13 @@
 import { create } from 'zustand';
+import type { CoinMoment } from './coin';
 
 export interface Toast {
   id: number;
   message: string;
+  /** Second, quieter line. */
+  detail?: string;
+  /** Shows a small coin instead of an icon, for a saved entry. */
+  coin?: CoinMoment;
   tone?: 'default' | 'success' | 'error';
   action?: { label: string; run: () => void };
 }
