@@ -333,7 +333,7 @@ export async function exportPDF(data: AppData, spec: ExportSpec): Promise<SaveRe
   doc.setFontSize(10);
   doc.setTextColor(90);
   doc.text(pdfSafe(spec.title), M, 72);
-  const notes = [`Generated ${format(Date.now(), 'd MMM yyyy, h:mm a')}`, `Amounts in ${sym}`];
+  const notes = [`Generated ${format(Date.now(), 'd MMM yyyy, h:mm a')}`, `Amounts in ${sym}`, `${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`];
   if (o.show !== 'all') notes.push(SHOW_LABEL[o.show]);
   if (o.order === 'oldest') notes.push('Oldest first');
   doc.text(notes.join(' · '), M, 86);
@@ -369,10 +369,10 @@ export async function exportPDF(data: AppData, spec: ExportSpec): Promise<SaveRe
   const foot: unknown[][] = [];
   if (rows.length) {
     if (o.amounts === 'separate') {
-      foot.push([{ content: `Total · ${rows.length} entries`, colSpan: cols.indexOf('in') }, num(inSum), num(outSum), '']);
+      foot.push([{ content: 'Total', colSpan: cols.indexOf('in') }, num(inSum), num(outSum), '']);
     } else {
       const span = cols.indexOf('amount');
-      if (inSum || o.show !== 'out') foot.push([{ content: `Total in · ${rows.length} entries`, colSpan: span }, `+${num(inSum)}`, '']);
+      if (inSum || o.show !== 'out') foot.push([{ content: 'Total in', colSpan: span }, `+${num(inSum)}`, '']);
       if (outSum || o.show !== 'in') foot.push([{ content: 'Total out', colSpan: span }, `-${num(outSum)}`, '']);
     }
   }

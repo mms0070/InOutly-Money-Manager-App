@@ -70,7 +70,7 @@ const NUMERIC: ColumnKey[] = ['in', 'out', 'amount', 'balance'];
 const TEXT_COLS: ColumnKey[] = ['note', 'category', 'account'];
 
 function Label({ children }: { children: ReactNode }) {
-  return <p className="mb-2 mt-6 text-[12px] font-semibold uppercase tracking-[0.14em] text-text-3">{children}</p>;
+  return <p className="mb-2.5 mt-6 font-serif text-[18px] font-semibold text-text">{children}</p>;
 }
 
 /** A column toggle; Date, Note and Balance are always on. */
@@ -83,7 +83,7 @@ function ColumnChip({ on, locked, onClick, children }: { on: boolean; locked?: b
       aria-disabled={locked || undefined}
       whileTap={locked ? undefined : press}
       onClick={locked ? undefined : onClick}
-      className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors ${
+      className={`hit relative inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors ${
         locked ? 'bg-surface-2 text-text-3 hairline' : on ? 'bg-gold-soft text-text shadow-[inset_0_0_0_1.5px_var(--gold)]' : 'bg-surface-2 text-text-2 hairline'
       }`}
     >
@@ -150,7 +150,6 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
       currency,
       options: o,
       title: `${periodTitle(period)} · ${accountName}`,
-      fileName: `InOutly_${format(period.start, 'yyyy-MM-dd')}${isSameDay(period.start, period.end) ? '' : `_to_${format(period.end, 'yyyy-MM-dd')}`}`,
     }),
     [period, scope, currency, o, accountName],
   );
@@ -160,7 +159,10 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
   const run = async () => {
     setBusy(true);
     try {
-      const how = kind === 'pdf' ? await exportPDF(data, spec) : kind === 'xlsx' ? await exportExcel(data, spec) : await exportCSV(data, spec);
+      // A new name every time, so the app it's shared to can never show an older copy of the report.
+      const range = `${format(period.start, 'yyyy-MM-dd')}${isSameDay(period.start, period.end) ? '' : `_to_${format(period.end, 'yyyy-MM-dd')}`}`;
+      const file: ExportSpec = { ...spec, fileName: `InOutly_${range}_${format(Date.now(), 'HHmmss')}` };
+      const how = kind === 'pdf' ? await exportPDF(data, file) : kind === 'xlsx' ? await exportExcel(data, file) : await exportCSV(data, file);
       feedback('success');
       toast({ message: savedMessage(`${kind === 'xlsx' ? 'Excel' : kind.toUpperCase()} report`, how), tone: 'success' });
       onClose();
@@ -210,7 +212,7 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
               {f.icon}
               <span>
                 <span className="block text-[14.5px] font-semibold text-text">{f.label}</span>
-                <span className="block text-[11.5px] text-text-3">{f.sub}</span>
+                <span className={`block text-[13px] ${on ? 'text-text-2' : 'text-text-3'}`}>{f.sub}</span>
               </span>
             </motion.button>
           );
@@ -249,7 +251,7 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={cols.length} className="px-2 py-3 text-center text-[#8a857b]">
+                  <td colSpan={cols.length} className="px-2 py-3 text-center text-[#6f6a60]">
                     No entries in this period
                   </td>
                 </tr>
@@ -257,7 +259,7 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
             </tbody>
           </table>
         </FitWidth>
-        {rows.length > 4 && <p className="px-1.5 pt-1.5 text-[10px] text-[#8a857b]">+ {rows.length - 4} more</p>}
+        {rows.length > 4 && <p className="px-1.5 pt-1.5 text-[10px] text-[#6f6a60]">+ {rows.length - 4} more</p>}
       </div>
 
       <Label>Columns</Label>
@@ -286,8 +288,8 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
       <div role="radiogroup" aria-label="Money in and out" className="grid grid-cols-2 gap-2.5">
         <LayoutCard selected={o.amounts === 'separate'} onSelect={() => update({ amounts: 'separate' })} title="Two columns">
           <span className="grid grid-cols-2 gap-x-2 text-right">
-            <span className="text-[#8a857b]">In</span>
-            <span className="text-[#8a857b]">Out</span>
+            <span className="text-[#6f6a60]">In</span>
+            <span className="text-[#6f6a60]">Out</span>
             <span className="text-[#0b7a4b]">8,000</span>
             <span />
             <span />
@@ -296,7 +298,7 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
         </LayoutCard>
         <LayoutCard selected={o.amounts === 'combined'} onSelect={() => update({ amounts: 'combined' })} title="One column">
           <span className="grid text-right">
-            <span className="text-[#8a857b]">Amount</span>
+            <span className="text-[#6f6a60]">Amount</span>
             <span className="text-[#0b7a4b]">+8,000</span>
             <span className="text-[#c2352f]">−1,250</span>
           </span>
@@ -329,12 +331,12 @@ export function ExportSheet({ open, onClose, period, scope, initialFormat }: { o
         <div className="mt-6 flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 hairline">
           <span className="min-w-0 flex-1">
             <span className="block text-[14.5px] font-semibold text-text">Totals by category</span>
-            <span className="block text-[12px] text-text-3">{kind === 'pdf' ? 'A table at the end of the PDF' : 'An extra sheet in the Excel file'}</span>
+            <span className="block text-[13px] text-text-3">{kind === 'pdf' ? 'A table at the end of the PDF' : 'An extra sheet in the Excel file'}</span>
           </span>
           <Switch checked={o.categoryTotals} onChange={(v) => set('reportOptions', { ...o, categoryTotals: v })} label="Totals by category" />
         </div>
       )}
-      <p className="mt-4 pb-2 text-center text-[12px] text-text-3">Your choices are remembered for next time.</p>
+      <p className="mt-4 pb-2 text-center text-[13px] text-text-3">Your choices are remembered for next time.</p>
     </Sheet>
   );
 }
