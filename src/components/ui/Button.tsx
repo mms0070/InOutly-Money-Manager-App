@@ -5,7 +5,7 @@ import { press } from '../../lib/motion';
 type Variant = 'gold' | 'solid' | 'ghost' | 'outline' | 'danger';
 
 const VARIANTS: Record<Variant, string> = {
-  gold: 'gold-fill shadow-[0_10px_30px_-12px_rgba(226,194,125,0.55)]',
+  gold: 'gold-fill',
   solid: 'bg-surface-3 text-text',
   ghost: 'bg-transparent text-text-2 hover:bg-surface-2',
   outline: 'bg-transparent text-text hairline',
@@ -21,7 +21,7 @@ export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'>
 }
 
 export function Button({ variant = 'solid', size = 'md', icon, children, block, className = '', disabled, ...rest }: ButtonProps) {
-  const sizes = { sm: 'h-9 px-3.5 text-[13px] rounded-xl gap-1.5', md: 'h-12 px-5 text-[15px] rounded-2xl gap-2', lg: 'h-14 px-6 text-base rounded-2xl gap-2' };
+  const sizes = { sm: 'hit relative h-10 px-3.5 text-[14px] rounded-xl gap-1.5', md: 'h-12 px-5 text-[15px] rounded-2xl gap-2', lg: 'h-14 px-6 text-base rounded-2xl gap-2' };
   return (
     <motion.button
       type="button"

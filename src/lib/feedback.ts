@@ -115,6 +115,19 @@ export function feedback(cue: Cue): void {
   }
 }
 
+/** A very light tick with no sound, for sliding along a chart. */
+export function tick(): void {
+  if (!useSettings.getState().s.haptics) return;
+  if (isNative) void nativeHaptic('tap');
+  else if ('vibrate' in navigator) {
+    try {
+      navigator.vibrate(4);
+    } catch {
+      /* not supported */
+    }
+  }
+}
+
 /** Android: real haptic engine (crisper than raw vibration). */
 async function nativeHaptic(cue: Cue): Promise<void> {
   try {

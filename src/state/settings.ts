@@ -28,6 +28,10 @@ export function useSetting<K extends keyof Settings>(key: K): Settings[K] {
 export interface Fmt {
   money: (minor: number, sign?: 'auto' | 'always' | 'never') => string;
   num: (minor: number) => string;
+  /** Money in, `+1,250`. Zero has no sign. */
+  plus: (minor: number) => string;
+  /** Money out, `−1,250`. Zero has no sign. */
+  minus: (minor: number) => string;
   compact: (minor: number) => string;
   symbol: string;
 }
@@ -40,6 +44,8 @@ export function useFmt(): Fmt {
     () => ({
       money: (m, sign) => formatMoney(m, { currency, style }, { sign }),
       num: (m) => formatNumber(m, style),
+      plus: (m) => (m === 0 ? '0' : `+${formatNumber(m, style)}`),
+      minus: (m) => (m === 0 ? '0' : `−${formatNumber(m, style)}`),
       compact: (m) => formatCompact(m, style),
       symbol: currencySymbol(currency),
     }),

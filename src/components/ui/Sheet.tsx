@@ -20,7 +20,7 @@ export interface SheetProps {
 }
 
 /**
- * Bottom sheet: slides up, frosted glass, swipe down or press Back/Escape to close.
+ * Bottom sheet: slides up, swipe down or press Back/Escape to close.
  * Focus moves into the sheet on open and returns to the trigger on close.
  */
 export function Sheet({ open, onClose, title, actions, children, size = 'auto', dismissible = true, footer, tint }: SheetProps) {
@@ -67,10 +67,9 @@ export function Sheet({ open, onClose, title, actions, children, size = 'auto', 
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}
             tabIndex={-1}
-            className={`glass relative flex w-full max-w-[480px] flex-col rounded-t-[var(--radius-sheet)] shadow-[var(--shadow)] outline-none hairline ${
-              size === 'full' ? 'h-[92dvh]' : 'max-h-[92dvh]'
+            className={`sheet relative flex w-full max-w-[480px] flex-col rounded-t-[var(--radius-sheet)] outline-none ${
+              size === 'full' ? 'h-[92dvh] short:h-dvh' : 'max-h-[92dvh]'
             }`}
-            style={tint ? { backgroundImage: `linear-gradient(to bottom, ${tint}, transparent 160px)` } : undefined}
             initial={{ y: '100%' }}
             animate={{ y: 0, transition: spring.sheet }}
             exit={{ y: '100%', transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
@@ -81,15 +80,16 @@ export function Sheet({ open, onClose, title, actions, children, size = 'auto', 
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={onDragEnd}
           >
+            {tint && <div className="sheet-tint" style={{ backgroundColor: tint }} aria-hidden />}
             <div
-              className="flex shrink-0 cursor-grab touch-none flex-col items-center pt-2.5 active:cursor-grabbing"
+              className="flex shrink-0 cursor-grab touch-none flex-col items-center pb-1 pt-2.5 active:cursor-grabbing"
               onPointerDown={(e) => drag.start(e)}
             >
               <div className="h-1.5 w-10 rounded-full bg-[var(--border-strong)]" />
             </div>
             {(title || actions) && (
               <div className="flex shrink-0 items-center gap-2 px-5 pb-2 pt-2" onPointerDown={(e) => drag.start(e)}>
-                <h2 id={titleId} className="flex-1 font-serif text-[22px] font-semibold tracking-[-0.01em] text-text">
+                <h2 id={titleId} className="flex-1 font-serif text-[23px] font-semibold tracking-[-0.01em] text-text">
                   {title}
                 </h2>
                 {actions}
@@ -97,7 +97,7 @@ export function Sheet({ open, onClose, title, actions, children, size = 'auto', 
                   type="button"
                   onClick={onClose}
                   aria-label="Close"
-                  className="grid size-10 place-items-center rounded-full bg-surface-2 text-text-2 transition-colors hover:text-text"
+                  className="grid size-11 place-items-center rounded-full bg-surface-2 text-text-2 transition-colors hover:text-text"
                 >
                   <X size={18} weight="bold" />
                 </button>
