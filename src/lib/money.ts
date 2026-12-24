@@ -20,7 +20,17 @@ const SYMBOL_OVERRIDES: Record<string, string> = {
   SAR: 'SAR',
 };
 
-export function currencySymbol(code: string): string {
+/** Remembers answers: the browser's currency tables are slow to open. */
+function remember(find: (code: string) => string): (code: string) => string {
+  const known = new Map<string, string>();
+  return (code) => {
+    let v = known.get(code);
+    if (v === undefined) known.set(code, (v = find(code)));
+    return v;
+  };
+}
+
+export const currencySymbol = remember((code) => {
   if (SYMBOL_OVERRIDES[code]) return SYMBOL_OVERRIDES[code];
   try {
     const parts = new Intl.NumberFormat('en', {
@@ -32,15 +42,15 @@ export function currencySymbol(code: string): string {
   } catch {
     return code;
   }
-}
+});
 
-export function currencyName(code: string): string {
+export const currencyName = remember((code) => {
   try {
     return new Intl.DisplayNames(['en'], { type: 'currency' }).of(code) ?? code;
   } catch {
     return code;
   }
-}
+});
 
 export function listCurrencies(): string[] {
   try {
