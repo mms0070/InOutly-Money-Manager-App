@@ -4,14 +4,14 @@ import { TONE_COLOR, type DriveStatus } from '../../backup/driveSession';
 
 const soft = (c: string, pct = 14) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 
-/** "CONNECTED" / "NOT CONNECTED" pill. */
+/** "Connected" / "Not connected" pill. */
 export function DriveChip({ st, className = '' }: { st: DriveStatus; className?: string }) {
   const label = !st.configured ? 'Setup needed' : !st.connected ? 'Not connected' : st.failure ? 'Needs attention' : 'Connected';
   const color = !st.configured ? TONE_COLOR.off : !st.connected ? TONE_COLOR.warn : st.failure ? TONE_COLOR.fail : TONE_COLOR.ok;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-[5px] text-[11px] font-bold uppercase tracking-[0.08em] ${className}`}
-      style={{ color, background: soft(color) }}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-semibold ${className}`}
+      style={{ color: st.configured ? color : 'var(--text-2)', background: soft(color) }}
     >
       <span className="relative flex size-2">
         {st.connected && !st.failure && <span className="absolute inset-0 animate-ping rounded-full opacity-60" style={{ background: color }} />}
@@ -54,14 +54,14 @@ export function DriveStatusRow({ st, onClick, className = '' }: { st: DriveStatu
       type="button"
       whileTap={{ scale: 0.985 }}
       onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-2xl bg-surface px-3.5 py-3 text-left hairline hover:bg-surface-2 ${className}`}
+      className={`card flex w-full items-center gap-3 px-3.5 py-3 text-left ${className}`}
     >
       <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: soft(color) }}>
         <DriveToneIcon st={st} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-semibold text-text">{st.headline}</span>
-        <span className="block truncate text-[12.5px] text-text-3">{st.detail}</span>
+        <span className="block truncate text-[15px] font-semibold text-text">{st.headline}</span>
+        <span className="block truncate text-[13px] text-text-3">{st.detail}</span>
       </span>
       <CaretRight size={16} className="shrink-0 text-text-3" aria-hidden />
     </motion.button>

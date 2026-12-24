@@ -32,6 +32,14 @@ export async function saveFile(blob: Blob, fileName: string, title = fileName): 
     return 'downloaded';
   }
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
+  // Tidy up earlier exports (kept for an hour, in case an app is still reading one).
+  try {
+    const { files } = await Filesystem.readdir({ path: 'exports', directory: Directory.Cache });
+    const old = files.filter((f) => f.type === 'file' && Date.now() - Number(f.mtime) > 3_600_000);
+    await Promise.all(old.map((f) => Filesystem.deleteFile({ path: `exports/${f.name}`, directory: Directory.Cache }).catch(() => undefined)));
+  } catch {
+    // No exports folder yet.
+  }
   const written = await Filesystem.writeFile({ path: `exports/${fileName}`, data: await blobToBase64(blob), directory: Directory.Cache, recursive: true });
   try {
     await Share.share({ title, files: [written.uri] });
@@ -64,5 +72,49 @@ export async function applySystemBars(theme: 'dark' | 'light'): Promise<void> {
 export async function hideSplash(): Promise<void> {
   if (!isNative) return;
   const { SplashScreen } = await import('@capacitor/splash-screen');
-  await SplashScreen.hide({ fadeOutDuration: 250 });
+  // How long it fades is set by launchFadeOutDuration in capacitor.config.ts.
+  await SplashScreen.hide();
+}
+
+/**
+ * Resolves once the page is on screen and the phone keeps up with drawing it. Under Android's splash
+ * that is later than when it was painted: nothing of it is drawn until the splash goes, and the first
+ * frames after that are slow, so an animation started earlier would play unseen or begin with a jump.
+ */
+export async function pageShown(): Promise<void> {
+  await firstPaint();
+  await steadyFrames();
+}
+
+function firstPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    const giveUp = window.setTimeout(resolve, 700);
+    try {
+      new PerformanceObserver((list, observer) => {
+        if (list.getEntriesByName('first-contentful-paint').length === 0) return;
+        observer.disconnect();
+        window.clearTimeout(giveUp);
+        resolve();
+      }).observe({ type: 'paint', buffered: true });
+    } catch {
+      /* not supported here: the timeout decides */
+    }
+  });
+}
+
+/** Four quick frames in a row, or half a second at most. */
+function steadyFrames(): Promise<void> {
+  return new Promise((resolve) => {
+    const start = performance.now();
+    let last = start;
+    let quick = 0;
+    const tick = () => {
+      const now = performance.now();
+      quick = now - last < 34 ? quick + 1 : 0;
+      last = now;
+      if (quick >= 4 || now - start > 500) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
 }

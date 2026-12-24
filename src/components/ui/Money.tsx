@@ -1,27 +1,15 @@
-import { animate, useMotionValue, useReducedMotion, useTransform, motion } from 'motion/react';
-import { useEffect } from 'react';
+import type { CSSProperties } from 'react';
+import { textEms } from '../../lib/digits';
 import { useFmt } from '../../state/settings';
 import type { Category } from '../../db/types';
 import { iconFor } from '../../lib/icons';
 
-/** Count-up money figure for hero numbers. */
-export function AnimatedMoney({ value, className = '', sign }: { value: number; className?: string; sign?: 'auto' | 'always' | 'never' }) {
-  const fmt = useFmt();
-  const reduce = useReducedMotion();
-  const mv = useMotionValue(value);
-  const text = useTransform(mv, (v) => fmt.money(Math.round(v), sign));
-  useEffect(() => {
-    if (reduce) {
-      mv.set(value);
-      return;
-    }
-    const controls = animate(mv, value, { duration: 0.9, ease: [0.16, 1, 0.3, 1] });
-    return () => controls.stop();
-  }, [value, reduce, mv]);
+/** A figure that shrinks to fit the nearest `@container` instead of being cut off. */
+export function FitFigure({ text, max, className = '' }: { text: string; max: number; className?: string }) {
   return (
-    <motion.span className={`tnum ${className}`} aria-label={fmt.money(value, sign)}>
+    <span className={`tnum block whitespace-nowrap ${className}`} style={{ fontSize: `min(${max}px, calc(100cqw / ${textEms(text).toFixed(2)}))` }}>
       {text}
-    </motion.span>
+    </span>
   );
 }
 
@@ -63,8 +51,8 @@ export function TintIcon({
   const Icon = iconFor(icon);
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-[14px] ${className}`}
-      style={{ width: size, height: size, backgroundColor: `color-mix(in srgb, ${color} 16%, transparent)`, color }}
+      className={`tint grid shrink-0 place-items-center ${className}`}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.34), '--tint': color } as CSSProperties}
       aria-hidden
     >
       <Icon size={Math.round(size * 0.5)} weight="duotone" />

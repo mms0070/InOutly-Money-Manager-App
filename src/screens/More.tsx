@@ -2,7 +2,9 @@ import { motion } from 'motion/react';
 import { ArrowRight, CaretRight, DownloadSimple, Files, Info, Palette, Scales, Tag, Trash, Wallet } from '@phosphor-icons/react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { TopBar } from '../components/layout/TopBar';
-import { AnimatedMoney, TintIcon } from '../components/ui/Money';
+import { TintIcon } from '../components/ui/Money';
+import { RollingMoney } from '../components/ui/Rolling';
+import { Engraving } from '../components/ui/Engraving';
 import { DriveChip, DriveGlyph } from '../components/backup/DriveStatus';
 import { CurrencyCard, CurrencyPicker, SoundTile, ThemePicker, VibrationTile } from '../components/settings/SettingsBlocks';
 import { TONE_COLOR, useDriveStatus } from '../backup/driveSession';
@@ -27,7 +29,7 @@ const enter = (i: number) => ({ initial: { opacity: 0, y: 10 }, animate: { opaci
 
 function Tile({ children, onClick, className = '', style, i = 0 }: { children: ReactNode; onClick: () => void; className?: string; style?: CSSProperties; i?: number }) {
   return (
-    <motion.button type="button" {...enter(i)} whileTap={press} onClick={onClick} style={style} className={`rounded-[22px] bg-surface p-3.5 text-left hairline hover:bg-surface-2 ${className}`}>
+    <motion.button type="button" {...enter(i)} whileTap={press} onClick={onClick} style={style} className={`card p-3.5 text-left ${className}`}>
       {children}
     </motion.button>
   );
@@ -35,7 +37,7 @@ function Tile({ children, onClick, className = '', style, i = 0 }: { children: R
 
 function IconBlob({ color, children, size = 40 }: { color: string; children: ReactNode; size?: number }) {
   return (
-    <span className="grid shrink-0 place-items-center rounded-2xl" style={{ width: size, height: size, color, background: soft(color) }}>
+    <span className="tint grid shrink-0 place-items-center" style={{ width: size, height: size, borderRadius: size * 0.34, '--tint': color } as CSSProperties}>
       {children}
     </span>
   );
@@ -51,25 +53,25 @@ export function MoreScreen() {
   const categoryCount = categories.filter((c) => !c.archived).length;
 
   return (
-    <div className="pb-32">
-      <TopBar title="More" eyebrow="Your space" />
-      <div className="grid grid-cols-2 gap-3 px-5">
+    <div className="pb-36">
+      <TopBar title="More" />
+      <div className="grid grid-cols-2 gap-3 px-5 pt-1">
         {/* Google Drive */}
         <Tile
           i={0}
           onClick={() => push({ name: 'drive' })}
           className="col-span-2 !p-4"
-          style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${tone} 13%, var(--surface)), var(--surface) 70%)`, boxShadow: `inset 0 0 0 1px ${soft(tone, 30)}` }}
+          style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${tone} 14%, var(--surface)), var(--surface) 70%)`, boxShadow: `inset 0 0 0 1px ${soft(tone, 30)}, inset 0 1px 0 var(--edge), var(--card-shadow)` }}
         >
           <span className="flex items-center justify-between gap-2">
-            <span className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-text-3">Google Drive backup</span>
+            <span className="text-[14.5px] text-text-2">Google Drive backup</span>
             <DriveChip st={st} />
           </span>
           <span className="mt-3 flex items-center gap-3.5">
             <DriveGlyph st={st} size={50} />
             <span className="min-w-0 flex-1">
               <span className="block text-[16.5px] font-semibold leading-snug text-text">{st.headline}</span>
-              <span className="block truncate text-[12.5px] text-text-3">{st.detail}</span>
+              <span className="block truncate text-[13px] text-text-3">{st.detail}</span>
             </span>
             <CaretRight size={16} className="shrink-0 text-text-3" aria-hidden />
           </span>
@@ -79,28 +81,28 @@ export function MoreScreen() {
         <Tile
           i={1}
           onClick={() => push({ name: 'accounts' })}
-          className="row-span-2 flex flex-col justify-between"
-          style={{ background: 'linear-gradient(160deg, var(--hero-from), var(--hero-to))', boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--gold) 26%, transparent)' }}
+          className="card-gold relative row-span-2 flex flex-col justify-between overflow-hidden"
         >
-          <span className="flex items-center gap-2">
+          <Engraving pattern="rosette" className="-right-[84px] top-[34px] size-[230px]" />
+          <span className="relative flex items-center gap-2.5">
             <IconBlob color={ACCENT.accounts} size={34}>
               <Wallet size={19} weight="duotone" />
             </IconBlob>
-            <span className="text-[14px] font-semibold text-text">Accounts</span>
+            <span className="text-[15px] font-semibold text-text">Accounts</span>
           </span>
-          <span className="mt-4 block">
-            <span className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-text-3">Total</span>
-            <AnimatedMoney value={ledger.totalNow} className="tnum block whitespace-nowrap text-[19px] font-semibold tracking-[-0.01em] text-text" />
+          <span className="@container relative mt-4 block">
+            <span className="block text-[13.5px] text-text-3">Total</span>
+            <RollingMoney value={ledger.totalNow} still maxSize={25} className="mt-0.5 font-semibold tracking-[-0.02em] text-text" />
           </span>
-          <span className="mt-4 flex items-center justify-between">
+          <span className="relative mt-4 flex items-center justify-between">
             <span className="flex -space-x-2">
               {activeAccounts.slice(0, 4).map((a) => (
-                <span key={a.id} className="rounded-full ring-2 ring-[var(--hero-to)]">
-                  <TintIcon icon={a.icon} color={a.color} size={26} />
+                <span key={a.id} className="rounded-[10px] bg-[var(--hero-to)] ring-2 ring-[var(--hero-to)]">
+                  <TintIcon icon={a.icon} color={a.color} size={28} />
                 </span>
               ))}
             </span>
-            <span className="text-[12px] font-medium text-text-3">{activeAccounts.length} total</span>
+            <span className="text-[13.5px] text-text-3">{activeAccounts.length} in all</span>
           </span>
         </Tile>
 
@@ -108,24 +110,24 @@ export function MoreScreen() {
           <IconBlob color={ACCENT.categories}>
             <Tag size={21} weight="duotone" />
           </IconBlob>
-          <span className="mt-3 block text-[14.5px] font-semibold text-text">Categories</span>
-          <span className="block text-[12px] text-text-3">{categoryCount} active</span>
+          <span className="mt-3 block text-[15px] font-semibold text-text">Categories</span>
+          <span className="block text-[13px] text-text-3">{categoryCount} active</span>
         </Tile>
         <Tile i={3} onClick={() => push({ name: 'balance-check' })}>
           <IconBlob color={ACCENT.check}>
             <Scales size={21} weight="duotone" />
           </IconBlob>
-          <span className="mt-3 block text-[14.5px] font-semibold text-text">Balance check</span>
-          <span className="block text-[12px] text-text-3">Match a statement</span>
+          <span className="mt-3 block text-[15px] font-semibold text-text">Balance check</span>
+          <span className="block text-[13px] text-text-3">Match a statement</span>
         </Tile>
 
         {/* Theme */}
-        <motion.div {...enter(4)} className="col-span-2 rounded-[22px] bg-surface p-3.5 hairline">
+        <motion.div {...enter(4)} className="card col-span-2 p-3.5">
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-2 text-[14.5px] font-semibold text-text">
               <Palette size={19} weight="duotone" className="text-gold" aria-hidden /> Theme
             </span>
-            <button type="button" onClick={() => push({ name: 'settings' })} className="flex h-8 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-semibold text-gold hover:bg-gold-soft">
+            <button type="button" onClick={() => push({ name: 'settings' })} className="hit relative -mr-1 flex h-9 items-center gap-1 rounded-full px-2.5 text-[14px] font-semibold text-gold hover:bg-gold-soft">
               All settings <ArrowRight size={13} weight="bold" aria-hidden />
             </button>
           </div>
@@ -154,12 +156,12 @@ export function MoreScreen() {
               whileTap={press}
               onClick={t.go}
               aria-label={t.badge ? `${t.label}, ${t.badge} deleted` : t.label}
-              className="relative flex aspect-square flex-col items-center justify-center gap-1.5 rounded-[20px] bg-surface hairline hover:bg-surface-2"
+              className="card relative flex aspect-square flex-col items-center justify-center gap-1.5"
             >
               <span style={{ color: t.color }} aria-hidden>
                 {t.icon}
               </span>
-              <span className="text-[12px] font-semibold text-text-2" aria-hidden>
+              <span className="text-[13px] font-semibold text-text-2" aria-hidden>
                 {t.label}
               </span>
               {!!t.badge && (
@@ -171,8 +173,8 @@ export function MoreScreen() {
           ))}
         </div>
       </div>
-      <p className="mt-9 text-center font-serif text-[15px] text-text-3">
-        <span className="gold-text font-semibold">InOutly</span> · Daily Money Tracker
+      <p className="mt-9 text-center text-[14px] text-text-3">
+        <span className="gold-text font-serif text-[17px] font-semibold">InOutly</span> · Daily money tracker
       </p>
       <CurrencyPicker open={picking} onClose={() => setPicking(false)} />
     </div>

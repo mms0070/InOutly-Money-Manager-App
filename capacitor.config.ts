@@ -26,6 +26,9 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 1500,
       launchAutoHide: false,
+      // Cross-fade into the app's own opening, which starts with the same arrows in the same place.
+      // Without this, Android fades the arrows to black first and only then reveals the app.
+      launchFadeOutDuration: 140,
       backgroundColor: '#0A0A0C',
       showSpinner: false,
     },

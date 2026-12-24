@@ -1,8 +1,9 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { DataProvider } from './state/data';
 import { useSettings } from './state/settings';
-import { useUI, type Screen } from './state/ui';
+import { useUI, type Screen, type Tab } from './state/ui';
+import { useTheme } from './state/theme';
 import { overlayCount, useBackHandler } from './state/backStack';
 import { toast } from './state/toast';
 import { ensureSeeded } from './db/repo';
@@ -10,12 +11,13 @@ import { loadDevSeedIfNeeded } from './import/applyImport';
 import { BottomNav } from './components/layout/BottomNav';
 import { EntrySheet } from './components/entry/EntrySheet';
 import { Toaster } from './components/ui/Overlays';
+import { Splash } from './components/Splash';
 import { spring } from './lib/motion';
 import { HomeScreen } from './screens/Home';
 import { BookScreen } from './screens/Book';
 import { MoreScreen } from './screens/More';
 import { useBackupScheduler } from './backup/scheduler';
-import { applySystemBars, hideSplash, isNative } from './native/platform';
+import { applySystemBars, isNative } from './native/platform';
 
 // Screens opened less often load on demand, keeping app start fast.
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType<never>>>, key: K) =>
@@ -34,6 +36,8 @@ const AboutScreen = named(() => import('./screens/About'), 'AboutScreen');
 
 export function App() {
   const [booted, setBooted] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [ready, setReady] = useState(false);
   const loadSettings = useSettings((s) => s.load);
 
   useEffect(() => {
@@ -45,7 +49,6 @@ export function App() {
       });
       await loadSettings();
       setBooted(true);
-      void hideSplash();
       if (seeded) toast({ message: `Loaded your Money Manager data · ${seeded.imported} entries`, tone: 'success' }, 5000);
     })();
   }, [loadSettings]);
@@ -54,29 +57,50 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative mx-auto min-h-dvh max-w-[480px] bg-bg shadow-[0_0_80px_-20px_rgba(0,0,0,0.6)]">
-        {booted ? (
-          <DataProvider fallback={<Splash />}>
-            <Shell />
+      <div className="relative mx-auto min-h-dvh max-w-[480px] overflow-x-clip bg-bg shadow-[0_0_80px_-20px_rgba(0,0,0,0.6)]">
+        {booted && opening && (
+          <DataProvider fallback={null}>
+            <Shell onReady={() => setReady(true)} />
           </DataProvider>
-        ) : (
-          <Splash />
         )}
       </div>
+      <Splash ready={ready} onPlaying={() => setOpening(true)} />
     </MotionConfig>
   );
 }
 
-function Shell() {
+const TAB_ORDER: Tab[] = ['home', 'book', 'reports', 'more'];
+
+/** Tabs move the way they sit in the bar: to the right for a later tab, to the left for an earlier one. */
+const tabMotion = {
+  enter: (dir: number) => ({ opacity: 0, x: dir * 28 }),
+  shown: { opacity: 1, x: 0, transition: { x: spring.soft, opacity: { duration: 0.18 } } },
+  leave: (dir: number) => ({ opacity: 0, x: dir * -14, transition: { duration: 0.09 } }),
+};
+
+/** How far the screen underneath slides when another one covers it. */
+const COVERED = { x: '-18%', transition: spring.screen };
+const UNCOVERED = { x: 0, transition: spring.screen };
+
+function Shell({ onReady }: { onReady: () => void }) {
   const tab = useUI((s) => s.tab);
   const stack = useUI((s) => s.stack);
+  const from = useRef(tab);
+  const dir = useRef(0);
+  if (from.current !== tab) {
+    dir.current = Math.sign(TAB_ORDER.indexOf(tab) - TAB_ORDER.indexOf(from.current));
+    from.current = tab;
+  }
+  const ready = useRef(onReady);
+  ready.current = onReady;
+  useEffect(() => ready.current(), []);
   useBackupScheduler();
   useAndroidBackButton();
   return (
     <>
-      <main>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.2 } }} exit={{ opacity: 0, transition: { duration: 0.1 } }}>
+      <motion.main initial={false} animate={stack.length > 0 ? COVERED : UNCOVERED}>
+        <AnimatePresence mode="wait" initial={false} custom={dir.current}>
+          <motion.div key={tab} custom={dir.current} variants={tabMotion} initial="enter" animate="shown" exit="leave">
             <Suspense fallback={<ScreenFallback />}>
               {tab === 'home' && <HomeScreen />}
               {tab === 'book' && <BookScreen />}
@@ -85,11 +109,11 @@ function Shell() {
             </Suspense>
           </motion.div>
         </AnimatePresence>
-      </main>
+      </motion.main>
       <BottomNav />
       <AnimatePresence>
         {stack.map((s, i) => (
-          <StackLayer key={`${s.name}-${i}`} screen={s} depth={i} />
+          <StackLayer key={`${s.name}-${i}`} screen={s} depth={i} covered={i < stack.length - 1} />
         ))}
       </AnimatePresence>
       <EntrySheet />
@@ -98,7 +122,7 @@ function Shell() {
   );
 }
 
-function StackLayer({ screen, depth }: { screen: Screen; depth: number }) {
+function StackLayer({ screen, depth, covered }: { screen: Screen; depth: number; covered: boolean }) {
   const popScreen = useUI((s) => s.popScreen);
   useBackHandler(true, popScreen);
   let content: ReactNode = null;
@@ -136,10 +160,10 @@ function StackLayer({ screen, depth }: { screen: Screen; depth: number }) {
   }
   return (
     <motion.div
-      className="fixed inset-y-0 left-0 right-0 z-[45] mx-auto max-w-[480px] overflow-y-auto bg-bg"
+      className="fixed inset-y-0 left-0 right-0 z-[45] mx-auto max-w-[480px] overflow-y-auto bg-bg shadow-[-24px_0_48px_-20px_rgba(0,0,0,0.55)]"
       style={{ zIndex: 45 + depth }}
       initial={{ x: '100%' }}
-      animate={{ x: 0, transition: spring.screen }}
+      animate={covered ? COVERED : UNCOVERED}
       exit={{ x: '100%', transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
     >
       <Suspense fallback={<ScreenFallback />}>{content}</Suspense>
@@ -180,17 +204,6 @@ function useAndroidBackButton() {
   }, []);
 }
 
-function Splash() {
-  return (
-    <div className="grid min-h-dvh place-items-center">
-      <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="text-center">
-        <p className="gold-text font-serif text-[42px] font-semibold tracking-[-0.01em]">InOutly</p>
-        <p className="mt-1 text-[12px] uppercase tracking-[0.3em] text-text-3">Daily Money Tracker</p>
-      </motion.div>
-    </div>
-  );
-}
-
 function useThemeSync() {
   const theme = useSettings((s) => s.s.theme);
   useEffect(() => {
@@ -199,6 +212,7 @@ function useThemeSync() {
     const apply = () => {
       const resolved = theme === 'system' ? (mq.matches ? 'dark' : 'light') : theme;
       root.dataset.theme = resolved;
+      useTheme.setState({ resolved });
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0A0A0C' : '#F6F3EC');
       void applySystemBars(resolved);
     };
